@@ -1,0 +1,23 @@
+name: StarkKits
+version: ${project.version}
+main: xyz.stark.kits.StarkKits
+api-version: '1.21'
+author: STARK NETWORK
+description: Kits GUI for STARK NETWORK
+commands:
+  kit:
+    description: Open the kits menu
+    usage: /kit [reload|reset <player> <kit>]
+permissions:
+  starkkits.use:
+    description: Open the /kit menu
+    default: true
+  starkkits.kit.voter:
+    description: Claim the VOTER kit (give this to a rank)
+    default: op
+  starkkits.bypass:
+    description: Ignore kit cooldowns
+    default: op
+  starkkits.admin:
+    description: Reload and reset cooldowns
+    default: op

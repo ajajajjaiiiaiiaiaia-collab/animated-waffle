@@ -1,0 +1,373 @@
+package xyz.stark.kits;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import org.bukkit.Material;
+import org.bukkit.Sound;
+import org.bukkit.SoundCategory;
+import org.bukkit.Bukkit;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.enchantments.Enchantment;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemFlag;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.*;
+
+public final class StarkKits extends JavaPlugin implements Listener {
+
+    private static final Component PREFIX = Component.text("KITS ", NamedTextColor.BLUE, TextDecoration.BOLD)
+            .append(Component.text("» ", NamedTextColor.DARK_GRAY).decoration(TextDecoration.BOLD, false));
+
+    private final Map<String, Kit> kits = new LinkedHashMap<>();
+    private final Map<UUID, Map<String, Long>> cooldowns = new HashMap<>();
+    private File dataFile;
+
+    /** Marker holder so we can recognise our GUI safely. */
+    private static final class KitsHolder implements InventoryHolder {
+        private Inventory inv;
+        @Override public Inventory getInventory() { return inv; }
+    }
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        dataFile = new File(getDataFolder(), "data.yml");
+        loadData();
+        registerKits();
+        Bukkit.getPluginManager().registerEvents(this, this);
+        getLogger().info("StarkKits enabled with " + kits.size() + " kit(s).");
+    }
+
+    @Override
+    public void onDisable() {
+        saveData();
+    }
+
+    // ------------------------------------------------------------------ kits
+
+    private void registerKits() {
+        kits.clear();
+        long hours = Math.max(1, getConfig().getLong("voter-cooldown-hours", 3));
+
+        kits.put("voter", new Kit(
+                "voter",
+                "VOTER",
+                NamedTextColor.GREEN,
+                Material.LANTERN,
+                11,                       // row 2, 3rd slot (like the screenshot)
+                hours * 3600,
+                "starkkits.kit.voter",
+                List.of("Thanks for supporting", "STARK NETWORK by voting!"),
+                this::voterItems));
+
+        // TODO: kit #2 -> slot 13 (Material.LANTERN or SOUL_LANTERN)
+        // TODO: kit #3 -> slot 15 (Material.SOUL_LANTERN)
+    }
+
+    private List<ItemStack> voterItems() {
+        String tier = getConfig().getString("voter-tier", "DIAMOND").toUpperCase(Locale.ROOT);
+        if (!tier.equals("NETHERITE")) tier = "DIAMOND";
+
+        ItemStack helmet = item(Material.valueOf(tier + "_HELMET"),
+                e(Enchantment.PROTECTION, 4), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
+        ItemStack chest = item(Material.valueOf(tier + "_CHESTPLATE"),
+                e(Enchantment.PROTECTION, 4), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
+        ItemStack legs = item(Material.valueOf(tier + "_LEGGINGS"),
+                e(Enchantment.BLAST_PROTECTION, 4), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
+        ItemStack boots = item(Material.valueOf(tier + "_BOOTS"),
+                e(Enchantment.PROTECTION, 4), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
+        ItemStack sword = item(Material.valueOf(tier + "_SWORD"),
+                e(Enchantment.KNOCKBACK, 1), e(Enchantment.UNBREAKING, 3), e(Enchantment.SHARPNESS, 4));
+        ItemStack pick = item(Material.valueOf(tier + "_PICKAXE"),
+                e(Enchantment.EFFICIENCY, 4), e(Enchantment.MENDING, 1), e(Enchantment.UNBREAKING, 3));
+        return List.of(helmet, chest, legs, boots, sword, pick);
+    }
+
+    private record Ench(Enchantment enchantment, int level) { }
+    private static Ench e(Enchantment en, int lvl) { return new Ench(en, lvl); }
+
+    private static ItemStack item(Material m, Ench... enchants) {
+        ItemStack it = new ItemStack(m);
+        for (Ench en : enchants) it.addUnsafeEnchantment(en.enchantment(), en.level());
+        return it;
+    }
+
+    // ------------------------------------------------------------------- GUI
+
+    private void openGui(Player p) {
+        KitsHolder holder = new KitsHolder();
+        Inventory inv = Bukkit.createInventory(holder, 27,
+                Component.text("KITS", NamedTextColor.BLUE, TextDecoration.BOLD));
+        holder.inv = inv;
+
+        ItemStack glass = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
+        ItemMeta gm = glass.getItemMeta();
+        gm.displayName(Component.text(" "));
+        glass.setItemMeta(gm);
+        for (int i = 0; i < 27; i++) inv.setItem(i, glass);
+
+        for (Kit kit : kits.values()) inv.setItem(kit.slot(), icon(p, kit));
+
+        p.openInventory(inv);
+        p.playSound(p.getLocation(), Sound.BLOCK_CHEST_OPEN, SoundCategory.MASTER, 0.6f, 1.2f);
+    }
+
+    private static Component line(String text, NamedTextColor color) {
+        return Component.text(text, color).decoration(TextDecoration.ITALIC, false);
+    }
+
+    private static Component line(Component c) {
+        return c.decoration(TextDecoration.ITALIC, false);
+    }
+
+    private ItemStack icon(Player p, Kit kit) {
+        ItemStack it = new ItemStack(kit.icon());
+        ItemMeta meta = it.getItemMeta();
+        meta.displayName(line(Component.text(kit.name(), kit.color(), TextDecoration.BOLD)));
+
+        List<Component> lore = new ArrayList<>();
+        lore.add(line("▪ ━━━━━━━━━━━━━━━━━━ ▪", NamedTextColor.DARK_GRAY));
+        for (String d : kit.description()) lore.add(line(d, NamedTextColor.GRAY));
+        lore.add(Component.empty());
+        lore.add(line("Contents:", NamedTextColor.YELLOW));
+        for (ItemStack ci : kit.items().get()) {
+            lore.add(line(Component.text("  ▸ ", NamedTextColor.DARK_GRAY)
+                    .append(Component.text(pretty(ci.getType()), NamedTextColor.WHITE))));
+            for (Map.Entry<Enchantment, Integer> en : ci.getEnchantments().entrySet()) {
+                lore.add(line(Component.text("      " + enchName(en.getKey()) + " " + roman(en.getValue()),
+                        NamedTextColor.AQUA)));
+            }
+        }
+        lore.add(Component.empty());
+        lore.add(line(Component.text("Cooldown: ", NamedTextColor.YELLOW)
+                .append(Component.text(formatTime(kit.cooldownSeconds()), NamedTextColor.WHITE))));
+        lore.add(Component.empty());
+
+        if (!p.hasPermission(kit.permission())) {
+            lore.add(line("✖ Your rank can't use this kit.", NamedTextColor.RED));
+        } else {
+            long left = remaining(p, kit);
+            if (left > 0) {
+                lore.add(line(Component.text("⌛ Available in ", NamedTextColor.RED)
+                        .append(Component.text(formatTime(left), NamedTextColor.WHITE))));
+            } else {
+                lore.add(line("✔ Click to claim!", NamedTextColor.GREEN));
+            }
+        }
+        lore.add(line("▪ ━━━━━━━━━━━━━━━━━━ ▪", NamedTextColor.DARK_GRAY));
+
+        meta.lore(lore);
+        meta.addItemFlags(ItemFlag.HIDE_ATTRIBUTES, ItemFlag.HIDE_ENCHANTS);
+        it.setItemMeta(meta);
+        return it;
+    }
+
+    @EventHandler
+    public void onClick(InventoryClickEvent ev) {
+        if (!(ev.getView().getTopInventory().getHolder() instanceof KitsHolder)) return;
+        ev.setCancelled(true);
+        if (!(ev.getWhoClicked() instanceof Player p)) return;
+        if (ev.getClickedInventory() != ev.getView().getTopInventory()) return;
+
+        for (Kit kit : kits.values()) {
+            if (kit.slot() == ev.getSlot()) {
+                claim(p, kit);
+                // refresh icons
+                Inventory inv = ev.getView().getTopInventory();
+                for (Kit k : kits.values()) inv.setItem(k.slot(), icon(p, k));
+                return;
+            }
+        }
+    }
+
+    @EventHandler
+    public void onDrag(InventoryDragEvent ev) {
+        if (ev.getView().getTopInventory().getHolder() instanceof KitsHolder) ev.setCancelled(true);
+    }
+
+    // ----------------------------------------------------------------- claim
+
+    private void claim(Player p, Kit kit) {
+        if (!p.hasPermission(kit.permission())) {
+            p.sendMessage(PREFIX.append(Component.text("Your rank can't use the ", NamedTextColor.RED)
+                    .append(Component.text(kit.name(), kit.color(), TextDecoration.BOLD))
+                    .append(Component.text(" kit.", NamedTextColor.RED))));
+            deny(p);
+            return;
+        }
+        long left = remaining(p, kit);
+        if (left > 0) {
+            p.sendMessage(PREFIX.append(Component.text("You can claim ", NamedTextColor.RED)
+                    .append(Component.text(kit.name(), kit.color(), TextDecoration.BOLD))
+                    .append(Component.text(" again in ", NamedTextColor.RED))
+                    .append(Component.text(formatTime(left), NamedTextColor.WHITE))));
+            deny(p);
+            return;
+        }
+
+        boolean dropped = false;
+        for (ItemStack it : kit.items().get()) {
+            Map<Integer, ItemStack> rest = p.getInventory().addItem(it);
+            for (ItemStack r : rest.values()) {
+                p.getWorld().dropItem(p.getLocation(), r);
+                dropped = true;
+            }
+        }
+        if (!p.hasPermission("starkkits.bypass")) {
+            cooldowns.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>())
+                    .put(kit.id(), System.currentTimeMillis() + kit.cooldownSeconds() * 1000L);
+            saveData();
+        }
+
+        p.sendMessage(PREFIX.append(Component.text("You claimed the ", NamedTextColor.GRAY)
+                .append(Component.text(kit.name(), kit.color(), TextDecoration.BOLD))
+                .append(Component.text(" kit!", NamedTextColor.GRAY))));
+        if (dropped) p.sendMessage(PREFIX.append(
+                Component.text("Your inventory was full, some items were dropped.", NamedTextColor.YELLOW)));
+        success(p);
+    }
+
+    private void success(Player p) {
+        var loc = p.getLocation();
+        p.playSound(loc, Sound.ENTITY_PLAYER_LEVELUP, SoundCategory.MASTER, 0.8f, 1.0f);
+        p.playSound(loc, Sound.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.MASTER, 1.0f, 1.3f);
+        p.playSound(loc, Sound.ITEM_ARMOR_EQUIP_DIAMOND, SoundCategory.MASTER, 0.9f, 1.0f);
+        Bukkit.getScheduler().runTaskLater(this, () ->
+                p.playSound(p.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, SoundCategory.MASTER, 1.0f, 1.7f), 4L);
+    }
+
+    private void deny(Player p) {
+        p.playSound(p.getLocation(), Sound.ENTITY_VILLAGER_NO, SoundCategory.MASTER, 0.8f, 1.0f);
+    }
+
+    // -------------------------------------------------------------- cooldown
+
+    private long remaining(Player p, Kit kit) {
+        if (p.hasPermission("starkkits.bypass")) return 0;
+        Map<String, Long> m = cooldowns.get(p.getUniqueId());
+        if (m == null) return 0;
+        Long until = m.get(kit.id());
+        if (until == null) return 0;
+        long left = (until - System.currentTimeMillis() + 999) / 1000;
+        return Math.max(0, left);
+    }
+
+    private void loadData() {
+        cooldowns.clear();
+        if (!dataFile.exists()) return;
+        YamlConfiguration y = YamlConfiguration.loadConfiguration(dataFile);
+        var sec = y.getConfigurationSection("cooldowns");
+        if (sec == null) return;
+        for (String uuid : sec.getKeys(false)) {
+            try {
+                UUID id = UUID.fromString(uuid);
+                Map<String, Long> m = new HashMap<>();
+                var ks = sec.getConfigurationSection(uuid);
+                if (ks == null) continue;
+                for (String k : ks.getKeys(false)) m.put(k, ks.getLong(k));
+                cooldowns.put(id, m);
+            } catch (IllegalArgumentException ignored) { }
+        }
+    }
+
+    private void saveData() {
+        long now = System.currentTimeMillis();
+        YamlConfiguration y = new YamlConfiguration();
+        cooldowns.forEach((id, m) -> m.forEach((k, v) -> {
+            if (v > now) y.set("cooldowns." + id + "." + k, v);
+        }));
+        try {
+            getDataFolder().mkdirs();
+            y.save(dataFile);
+        } catch (IOException ex) {
+            getLogger().warning("Could not save data.yml: " + ex.getMessage());
+        }
+    }
+
+    // --------------------------------------------------------------- command
+
+    @Override
+    public boolean onCommand(CommandSender s, Command cmd, String label, String[] a) {
+        if (a.length >= 1 && a[0].equalsIgnoreCase("reload")) {
+            if (!s.hasPermission("starkkits.admin")) { s.sendMessage(Component.text("No permission.", NamedTextColor.RED)); return true; }
+            reloadConfig();
+            registerKits();
+            s.sendMessage(PREFIX.append(Component.text("Reloaded.", NamedTextColor.GREEN)));
+            return true;
+        }
+        if (a.length >= 1 && a[0].equalsIgnoreCase("reset")) {
+            if (!s.hasPermission("starkkits.admin")) { s.sendMessage(Component.text("No permission.", NamedTextColor.RED)); return true; }
+            if (a.length < 3) { s.sendMessage(Component.text("Usage: /kit reset <player> <kit>", NamedTextColor.RED)); return true; }
+            Player t = Bukkit.getPlayerExact(a[1]);
+            if (t == null) { s.sendMessage(Component.text("Player not online.", NamedTextColor.RED)); return true; }
+            Map<String, Long> m = cooldowns.get(t.getUniqueId());
+            if (m != null) m.remove(a[2].toLowerCase(Locale.ROOT));
+            saveData();
+            s.sendMessage(PREFIX.append(Component.text("Cooldown reset for " + t.getName() + ".", NamedTextColor.GREEN)));
+            return true;
+        }
+        if (!(s instanceof Player p)) { s.sendMessage("Players only."); return true; }
+        if (!p.hasPermission("starkkits.use")) { p.sendMessage(Component.text("No permission.", NamedTextColor.RED)); return true; }
+        openGui(p);
+        return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender s, Command c, String l, String[] a) {
+        if (!s.hasPermission("starkkits.admin")) return List.of();
+        if (a.length == 1) return List.of("reload", "reset");
+        if (a.length == 2 && a[0].equalsIgnoreCase("reset"))
+            return Bukkit.getOnlinePlayers().stream().map(Player::getName).toList();
+        if (a.length == 3 && a[0].equalsIgnoreCase("reset")) return new ArrayList<>(kits.keySet());
+        return List.of();
+    }
+
+    // --------------------------------------------------------------- helpers
+
+    private static String formatTime(long sec) {
+        long h = sec / 3600, m = (sec % 3600) / 60, s = sec % 60;
+        StringBuilder sb = new StringBuilder();
+        if (h > 0) sb.append(h).append("h ");
+        if (m > 0) sb.append(m).append("m ");
+        if (s > 0 && h == 0) sb.append(s).append("s");
+        String r = sb.toString().trim();
+        return r.isEmpty() ? "0s" : r;
+    }
+
+    private static String pretty(Material m) {
+        StringBuilder sb = new StringBuilder();
+        for (String w : m.name().split("_")) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(w.charAt(0)).append(w.substring(1).toLowerCase(Locale.ROOT));
+        }
+        return sb.toString();
+    }
+
+    private static String enchName(Enchantment e) {
+        String key = e.getKey().getKey();
+        StringBuilder sb = new StringBuilder();
+        for (String w : key.split("_")) {
+            if (sb.length() > 0) sb.append(' ');
+            sb.append(w.charAt(0)).append(w.substring(1));
+        }
+        return sb.toString().substring(0, 1).toUpperCase(Locale.ROOT) + sb.substring(1);
+    }
+
+    private static String roman(int n) {
+        return switch (n) { case 1 -> "I"; case 2 -> "II"; case 3 -> "III"; case 4 -> "IV"; case 5 -> "V"; default -> String.valueOf(n); };
+    }
+}

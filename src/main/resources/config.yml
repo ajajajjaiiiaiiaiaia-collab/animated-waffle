@@ -1,0 +1,5 @@
+# StarkKits settings
+# Material tier used for the VOTER kit armor/tools: DIAMOND or NETHERITE
+voter-tier: DIAMOND
+# Cooldown of the VOTER kit in hours
+voter-cooldown-hours: 3
