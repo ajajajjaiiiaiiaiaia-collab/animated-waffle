@@ -204,8 +204,6 @@ public final class StarkKits extends JavaPlugin implements Listener {
 
         List<Component> lore = new ArrayList<>();
         lore.add(line("▪ ━━━━━━━━━━━━━━━━━━ ▪", NamedTextColor.DARK_GRAY));
-        for (String d : kit.description()) lore.add(line(d, NamedTextColor.GRAY));
-        lore.add(Component.empty());
         lore.add(line(Component.text("Cooldown: ", NamedTextColor.YELLOW)
                 .append(Component.text(formatTime(kit.cooldownSeconds()), NamedTextColor.WHITE))));
         lore.add(Component.empty());
