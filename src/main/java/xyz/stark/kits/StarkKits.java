@@ -20,7 +20,11 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.trim.ArmorTrim;
+import org.bukkit.inventory.meta.trim.TrimMaterial;
+import org.bukkit.inventory.meta.trim.TrimPattern;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -74,7 +78,20 @@ public final class StarkKits extends JavaPlugin implements Listener {
                 List.of("Thanks for supporting", "STARK NETWORK by voting!"),
                 this::voterItems));
 
-        // TODO: kit #2 -> slot 13 (Material.LANTERN or SOUL_LANTERN)
+        long mediaHours = Math.max(1, getConfig().getLong("media-cooldown-hours", 3));
+        // Reddish lantern in the middle slot: copper lantern on 1.21.9+, normal lantern otherwise
+        Material mediaIcon = Optional.ofNullable(Material.matchMaterial("COPPER_LANTERN")).orElse(Material.LANTERN);
+        kits.put("media", new Kit(
+                "media",
+                "MEDIA",
+                NamedTextColor.RED,
+                mediaIcon,
+                13,                       // row 2, middle slot
+                mediaHours * 3600,
+                "starkkits.kit.media",
+                List.of("Made for our content creators.", "Show STARK NETWORK to the world!"),
+                this::mediaItems));
+
         // TODO: kit #3 -> slot 15 (Material.SOUL_LANTERN)
     }
 
@@ -95,6 +112,36 @@ public final class StarkKits extends JavaPlugin implements Listener {
         ItemStack pick = item(Material.valueOf(tier + "_PICKAXE"),
                 e(Enchantment.EFFICIENCY, 4), e(Enchantment.MENDING, 1), e(Enchantment.UNBREAKING, 3));
         return List.of(helmet, chest, legs, boots, sword, pick);
+    }
+
+    /** MEDIA kit: full diamond set, Silence trim with Copper material. */
+    private List<ItemStack> mediaItems() {
+        ItemStack helmet = trim(item(Material.DIAMOND_HELMET,
+                e(Enchantment.PROTECTION, 4), e(Enchantment.RESPIRATION, 3), e(Enchantment.AQUA_AFFINITY, 1),
+                e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)));
+        ItemStack chest = trim(item(Material.DIAMOND_CHESTPLATE,
+                e(Enchantment.PROTECTION, 4), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)));
+        ItemStack legs = trim(item(Material.DIAMOND_LEGGINGS,
+                e(Enchantment.BLAST_PROTECTION, 4), e(Enchantment.SWIFT_SNEAK, 3),
+                e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)));
+        ItemStack boots = trim(item(Material.DIAMOND_BOOTS,
+                e(Enchantment.BLAST_PROTECTION, 4), e(Enchantment.FEATHER_FALLING, 4),
+                e(Enchantment.DEPTH_STRIDER, 3), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)));
+        ItemStack sword = item(Material.DIAMOND_SWORD,
+                e(Enchantment.SHARPNESS, 5), e(Enchantment.SWEEPING_EDGE, 3), e(Enchantment.KNOCKBACK, 1),
+                e(Enchantment.LOOTING, 3), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
+        ItemStack pick = item(Material.DIAMOND_PICKAXE,
+                e(Enchantment.SILK_TOUCH, 1), e(Enchantment.EFFICIENCY, 5),
+                e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
+        return List.of(helmet, chest, legs, boots, sword, pick);
+    }
+
+    private static ItemStack trim(ItemStack it) {
+        if (it.getItemMeta() instanceof ArmorMeta am) {
+            am.setTrim(new ArmorTrim(TrimMaterial.COPPER, TrimPattern.SILENCE));
+            it.setItemMeta(am);
+        }
+        return it;
     }
 
     private record Ench(Enchantment enchantment, int level) { }
@@ -147,9 +194,15 @@ public final class StarkKits extends JavaPlugin implements Listener {
         for (ItemStack ci : kit.items().get()) {
             lore.add(line(Component.text("  ▸ ", NamedTextColor.DARK_GRAY)
                     .append(Component.text(pretty(ci.getType()), NamedTextColor.WHITE))));
-            for (Map.Entry<Enchantment, Integer> en : ci.getEnchantments().entrySet()) {
-                lore.add(line(Component.text("      " + enchName(en.getKey()) + " " + roman(en.getValue()),
-                        NamedTextColor.AQUA)));
+            List<String> names = new ArrayList<>();
+            for (Map.Entry<Enchantment, Integer> en : ci.getEnchantments().entrySet())
+                names.add(enchName(en.getKey()) + " " + roman(en.getValue()));
+            for (int i = 0; i < names.size(); i += 3) {
+                String chunk = String.join(", ", names.subList(i, Math.min(names.size(), i + 3)));
+                lore.add(line("      " + chunk, NamedTextColor.AQUA));
+            }
+            if (ci.getItemMeta() instanceof ArmorMeta am && am.hasTrim()) {
+                lore.add(line("      Silence Trim · Copper", NamedTextColor.GOLD));
             }
         }
         lore.add(Component.empty());
@@ -358,13 +411,12 @@ public final class StarkKits extends JavaPlugin implements Listener {
     }
 
     private static String enchName(Enchantment e) {
-        String key = e.getKey().getKey();
         StringBuilder sb = new StringBuilder();
-        for (String w : key.split("_")) {
+        for (String w : e.getKey().getKey().split("_")) {
             if (sb.length() > 0) sb.append(' ');
-            sb.append(w.charAt(0)).append(w.substring(1));
+            sb.append(Character.toUpperCase(w.charAt(0))).append(w.substring(1));
         }
-        return sb.toString().substring(0, 1).toUpperCase(Locale.ROOT) + sb.substring(1);
+        return sb.toString();
     }
 
     private static String roman(int n) {

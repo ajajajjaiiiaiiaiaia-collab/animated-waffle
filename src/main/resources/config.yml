@@ -3,3 +3,5 @@
 voter-tier: DIAMOND
 # Cooldown of the VOTER kit in hours
 voter-cooldown-hours: 3
+# Cooldown of the MEDIA kit in hours
+media-cooldown-hours: 3
