@@ -18,6 +18,9 @@ permissions:
   starkkits.kit.media:
     description: Claim the MEDIA kit (give this to a rank)
     default: op
+  starkkits.kit.stark:
+    description: Claim the STARK kit (give this to a rank)
+    default: op
   starkkits.bypass:
     description: Ignore kit cooldowns
     default: op

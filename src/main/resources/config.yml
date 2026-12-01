@@ -5,3 +5,5 @@ voter-tier: DIAMOND
 voter-cooldown-hours: 3
 # Cooldown of the MEDIA kit in hours
 media-cooldown-hours: 3
+# Cooldown of the STARK kit in hours
+stark-cooldown-hours: 3
