@@ -21,4 +21,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete starkkits-latest --yes --cleanup-tag || true
-          gh release create starkkits-latest target/StarkKits.jar --title "StarkKits latest" --notes "Auto build" --target "$GITHUB_SHA"
+          gh release create starkkits-latest target/StarkKitsss.jar --title "StarkKits latest" --notes "Auto build" --target "$GITHUB_SHA"

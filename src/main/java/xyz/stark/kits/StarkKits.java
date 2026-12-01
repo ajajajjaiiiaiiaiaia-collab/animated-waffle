@@ -20,6 +20,7 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemFlag;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ArmorMeta;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.trim.ArmorTrim;
@@ -270,14 +271,7 @@ public final class StarkKits extends JavaPlugin implements Listener {
             return;
         }
 
-        boolean dropped = false;
-        for (ItemStack it : kit.items().get()) {
-            Map<Integer, ItemStack> rest = p.getInventory().addItem(it);
-            for (ItemStack r : rest.values()) {
-                p.getWorld().dropItem(p.getLocation(), r);
-                dropped = true;
-            }
-        }
+        boolean dropped = giveKit(p, kit);
         if (!p.hasPermission("starkkits.bypass")) {
             cooldowns.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>())
                     .put(kit.id(), System.currentTimeMillis() + kit.cooldownSeconds() * 1000L);
@@ -290,6 +284,79 @@ public final class StarkKits extends JavaPlugin implements Listener {
         if (dropped) p.sendMessage(PREFIX.append(
                 Component.text("Your inventory was full, some items were dropped.", NamedTextColor.YELLOW)));
         success(p);
+    }
+
+    // ---------------------------------------------------------------- loadout
+
+    /*
+     * One string per row: hotbar (slots 0-8), then inventory rows 9-17, 18-26, 27-35.
+     * S sword | P pickaxe | O obsidian | C end crystal | E ender pearl | T totem | A respawn anchor
+     * G glowstone | F golden apple | H shield | B ominous bottle | K ender chest | _ empty
+     */
+    private static final Map<String, String[]> LAYOUTS = Map.of(
+            "stark", new String[]{"SOCETAGFH", "EETTTTTTB", "ECTTTTTTB", "OCTTTTTTP"},
+            "media", new String[]{"SOCETAGFP", "EHTTTTTTT", "EKTTTTTTT", "OCTTTTTTT"},
+            "voter", new String[]{"SOCETAGFP", "ETTTTTTTT", "ETTTTTTTT", "ETTTTTTTT"});
+
+    private static ItemStack stack(Material m, int n) { return new ItemStack(m, n); }
+
+    private static boolean isEmpty(ItemStack it) { return it == null || it.getType().isAir(); }
+
+    private static ItemStack token(char c, List<ItemStack> gear) {
+        return switch (c) {
+            case 'S' -> gear.get(4);
+            case 'P' -> gear.get(5);
+            case 'O' -> stack(Material.OBSIDIAN, 64);
+            case 'C' -> stack(Material.END_CRYSTAL, 64);
+            case 'E' -> stack(Material.ENDER_PEARL, 16);
+            case 'T' -> stack(Material.TOTEM_OF_UNDYING, 1);
+            case 'A' -> stack(Material.RESPAWN_ANCHOR, 64);
+            case 'G' -> stack(Material.GLOWSTONE, 64);
+            case 'F' -> stack(Material.GOLDEN_APPLE, 64);
+            case 'H' -> stack(Material.SHIELD, 1);
+            case 'B' -> stack(Material.OMINOUS_BOTTLE, 64);
+            case 'K' -> stack(Material.ENDER_CHEST, 64);
+            default -> null;
+        };
+    }
+
+    /** Gives the kit using its own layout. Returns true if something had to be dropped. */
+    private boolean giveKit(Player p, Kit kit) {
+        List<ItemStack> gear = kit.items().get(); // helmet, chestplate, leggings, boots, sword, pickaxe
+        PlayerInventory inv = p.getInventory();
+        List<ItemStack> left = new ArrayList<>();
+
+        if (isEmpty(inv.getHelmet())) inv.setHelmet(gear.get(0)); else left.add(gear.get(0));
+        if (isEmpty(inv.getChestplate())) inv.setChestplate(gear.get(1)); else left.add(gear.get(1));
+        if (isEmpty(inv.getLeggings())) inv.setLeggings(gear.get(2)); else left.add(gear.get(2));
+        if (isEmpty(inv.getBoots())) inv.setBoots(gear.get(3)); else left.add(gear.get(3));
+
+        ItemStack offTotem = stack(Material.TOTEM_OF_UNDYING, 1);
+        if (isEmpty(inv.getItemInOffHand())) inv.setItemInOffHand(offTotem); else left.add(offTotem);
+
+        String[] rows = LAYOUTS.get(kit.id());
+        if (rows == null) {
+            left.add(gear.get(4));
+            left.add(gear.get(5));
+        } else {
+            for (int r = 0; r < rows.length; r++) {
+                for (int c = 0; c < rows[r].length(); c++) {
+                    ItemStack it = token(rows[r].charAt(c), gear);
+                    if (it == null) continue;
+                    int slot = r * 9 + c;
+                    if (isEmpty(inv.getItem(slot))) inv.setItem(slot, it); else left.add(it);
+                }
+            }
+        }
+
+        boolean dropped = false;
+        for (ItemStack it : left) {
+            for (ItemStack rest : inv.addItem(it).values()) {
+                p.getWorld().dropItem(p.getLocation(), rest);
+                dropped = true;
+            }
+        }
+        return dropped;
     }
 
     private void success(Player p) {
