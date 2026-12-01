@@ -206,24 +206,6 @@ public final class StarkKits extends JavaPlugin implements Listener {
         lore.add(line("▪ ━━━━━━━━━━━━━━━━━━ ▪", NamedTextColor.DARK_GRAY));
         for (String d : kit.description()) lore.add(line(d, NamedTextColor.GRAY));
         lore.add(Component.empty());
-        lore.add(line("Contents:", NamedTextColor.YELLOW));
-        for (ItemStack ci : kit.items().get()) {
-            lore.add(line(Component.text("  ▸ ", NamedTextColor.DARK_GRAY)
-                    .append(Component.text(pretty(ci.getType()), NamedTextColor.WHITE))));
-            List<String> names = new ArrayList<>();
-            for (Map.Entry<Enchantment, Integer> en : ci.getEnchantments().entrySet())
-                names.add(enchName(en.getKey()) + " " + roman(en.getValue()));
-            for (int i = 0; i < names.size(); i += 3) {
-                String chunk = String.join(", ", names.subList(i, Math.min(names.size(), i + 3)));
-                lore.add(line("      " + chunk, NamedTextColor.AQUA));
-            }
-            if (ci.getItemMeta() instanceof ArmorMeta am && am.hasTrim()) {
-                String mat = am.getTrim().getMaterial().getKey().getKey();
-                lore.add(line("      Silence Trim · " + Character.toUpperCase(mat.charAt(0)) + mat.substring(1),
-                        NamedTextColor.GOLD));
-            }
-        }
-        lore.add(Component.empty());
         lore.add(line(Component.text("Cooldown: ", NamedTextColor.YELLOW)
                 .append(Component.text(formatTime(kit.cooldownSeconds()), NamedTextColor.WHITE))));
         lore.add(Component.empty());
