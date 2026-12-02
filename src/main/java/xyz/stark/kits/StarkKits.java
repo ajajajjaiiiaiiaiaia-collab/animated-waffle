@@ -126,30 +126,30 @@ public final class StarkKits extends JavaPlugin implements Listener {
     }
 
     /** MEDIA kit: full diamond set, Silence trim with Copper material. */
-    private List<ItemStack> mediaItems() { return fullSet("DIAMOND", "DIAMOND", TrimMaterial.COPPER); }
+    private List<ItemStack> mediaItems() { return fullSet("DIAMOND", "DIAMOND", TrimMaterial.COPPER, 1); }
 
     /** STARK kit: diamond armor (Silence trim, Gold) with netherite sword and pickaxe. */
-    private List<ItemStack> starkItems() { return fullSet("DIAMOND", "NETHERITE", TrimMaterial.GOLD); }
+    private List<ItemStack> starkItems() { return fullSet("DIAMOND", "NETHERITE", TrimMaterial.GOLD, 0); }
 
     /** Shared MEDIA/STARK loadout (same enchantments), only tier and trim material differ. */
-    private List<ItemStack> fullSet(String armorTier, String toolTier, TrimMaterial trimMat) {
+    private List<ItemStack> fullSet(String armorTier, String toolTier, TrimMaterial trimMat, int down) {
         ItemStack helmet = trim(item(Material.valueOf(armorTier + "_HELMET"),
-                e(Enchantment.PROTECTION, 4), e(Enchantment.RESPIRATION, 3), e(Enchantment.AQUA_AFFINITY, 1),
-                e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)), trimMat);
+                e(Enchantment.PROTECTION, lv(4, down)), e(Enchantment.RESPIRATION, lv(3, down)), e(Enchantment.AQUA_AFFINITY, lv(1, down)),
+                e(Enchantment.UNBREAKING, lv(3, down)), e(Enchantment.MENDING, lv(1, down))), trimMat);
         ItemStack chest = trim(item(Material.valueOf(armorTier + "_CHESTPLATE"),
-                e(Enchantment.PROTECTION, 4), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)), trimMat);
+                e(Enchantment.PROTECTION, lv(4, down)), e(Enchantment.UNBREAKING, lv(3, down)), e(Enchantment.MENDING, lv(1, down))), trimMat);
         ItemStack legs = trim(item(Material.valueOf(armorTier + "_LEGGINGS"),
-                e(Enchantment.BLAST_PROTECTION, 4), e(Enchantment.SWIFT_SNEAK, 3),
-                e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)), trimMat);
+                e(Enchantment.BLAST_PROTECTION, lv(4, down)), e(Enchantment.SWIFT_SNEAK, lv(3, down)),
+                e(Enchantment.UNBREAKING, lv(3, down)), e(Enchantment.MENDING, lv(1, down))), trimMat);
         ItemStack boots = trim(item(Material.valueOf(armorTier + "_BOOTS"),
-                e(Enchantment.BLAST_PROTECTION, 4), e(Enchantment.FEATHER_FALLING, 4),
-                e(Enchantment.DEPTH_STRIDER, 3), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)), trimMat);
+                e(Enchantment.BLAST_PROTECTION, lv(4, down)), e(Enchantment.FEATHER_FALLING, lv(4, down)),
+                e(Enchantment.DEPTH_STRIDER, lv(3, down)), e(Enchantment.UNBREAKING, lv(3, down)), e(Enchantment.MENDING, lv(1, down))), trimMat);
         ItemStack sword = item(Material.valueOf(toolTier + "_SWORD"),
-                e(Enchantment.SHARPNESS, 5), e(Enchantment.SWEEPING_EDGE, 3), e(Enchantment.KNOCKBACK, 1),
-                e(Enchantment.LOOTING, 3), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
+                e(Enchantment.SHARPNESS, lv(5, down)), e(Enchantment.SWEEPING_EDGE, lv(3, down)), e(Enchantment.KNOCKBACK, lv(1, down)),
+                e(Enchantment.LOOTING, lv(3, down)), e(Enchantment.UNBREAKING, lv(3, down)), e(Enchantment.MENDING, lv(1, down)));
         ItemStack pick = item(Material.valueOf(toolTier + "_PICKAXE"),
-                e(Enchantment.SILK_TOUCH, 1), e(Enchantment.EFFICIENCY, 5),
-                e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
+                e(Enchantment.SILK_TOUCH, lv(1, down)), e(Enchantment.EFFICIENCY, lv(5, down)),
+                e(Enchantment.UNBREAKING, lv(3, down)), e(Enchantment.MENDING, lv(1, down)));
         return List.of(helmet, chest, legs, boots, sword, pick);
     }
 
@@ -160,6 +160,9 @@ public final class StarkKits extends JavaPlugin implements Listener {
         }
         return it;
     }
+
+    /** Level lowered by {@code down}, never below I. */
+    private static int lv(int level, int down) { return Math.max(1, level - down); }
 
     private record Ench(Enchantment enchantment, int level) { }
     private static Ench e(Enchantment en, int lvl) { return new Ench(en, lvl); }
@@ -291,30 +294,31 @@ public final class StarkKits extends JavaPlugin implements Listener {
     /*
      * One string per row: hotbar (slots 0-8), then inventory rows 9-17, 18-26, 27-35.
      * S sword | P pickaxe | O obsidian | C end crystal | E ender pearl | T totem | A respawn anchor
-     * G glowstone | F golden apple | H shield | B ominous bottle | K ender chest | _ empty
+     * G glowstone | F golden apple | H shield | B XP bottle | K ender chest | _ empty
      */
     private static final Map<String, String[]> LAYOUTS = Map.of(
             "stark", new String[]{"SOCETAGFH", "EETTTTTTB", "ECTTTTTTB", "OCTTTTTTP"},
-            "media", new String[]{"SOCETAGFP", "EHTTTTTTT", "EKTTTTTTT", "OCTTTTTTT"},
-            "voter", new String[]{"SOCETAGFP", "ETTTTTTTT", "ETTTTTTTT", "ETTTTTTTT"});
+            "media", new String[]{"SOCETAGFP", "EHTTTTTTB", "EKTTTTTTB", "OCTTTTTTT"},
+            "voter", new String[]{"SOCETAGFP", "ETTTTTTTB", "ETTTTTTTB", "ETTTTTTTT"});
 
     private static ItemStack stack(Material m, int n) { return new ItemStack(m, n); }
 
     private static boolean isEmpty(ItemStack it) { return it == null || it.getType().isAir(); }
 
-    private static ItemStack token(char c, List<ItemStack> gear) {
+    private static ItemStack token(char c, List<ItemStack> gear, String kitId) {
+        boolean voter = kitId.equals("voter");
         return switch (c) {
             case 'S' -> gear.get(4);
             case 'P' -> gear.get(5);
-            case 'O' -> stack(Material.OBSIDIAN, 64);
+            case 'O' -> stack(Material.OBSIDIAN, voter ? 32 : 64);
             case 'C' -> stack(Material.END_CRYSTAL, 64);
             case 'E' -> stack(Material.ENDER_PEARL, 16);
             case 'T' -> stack(Material.TOTEM_OF_UNDYING, 1);
-            case 'A' -> stack(Material.RESPAWN_ANCHOR, 64);
+            case 'A' -> stack(Material.RESPAWN_ANCHOR, voter ? 32 : 64);
             case 'G' -> stack(Material.GLOWSTONE, 64);
             case 'F' -> stack(Material.GOLDEN_APPLE, 64);
             case 'H' -> stack(Material.SHIELD, 1);
-            case 'B' -> stack(Material.OMINOUS_BOTTLE, 64);
+            case 'B' -> stack(Material.EXPERIENCE_BOTTLE, 64);
             case 'K' -> stack(Material.ENDER_CHEST, 64);
             default -> null;
         };
@@ -341,7 +345,7 @@ public final class StarkKits extends JavaPlugin implements Listener {
         } else {
             for (int r = 0; r < rows.length; r++) {
                 for (int c = 0; c < rows[r].length(); c++) {
-                    ItemStack it = token(rows[r].charAt(c), gear);
+                    ItemStack it = token(rows[r].charAt(c), gear, kit.id());
                     if (it == null) continue;
                     int slot = r * 9 + c;
                     if (isEmpty(inv.getItem(slot))) inv.setItem(slot, it); else left.add(it);
