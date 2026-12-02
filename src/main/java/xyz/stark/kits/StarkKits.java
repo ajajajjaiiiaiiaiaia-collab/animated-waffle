@@ -126,28 +126,28 @@ public final class StarkKits extends JavaPlugin implements Listener {
     }
 
     /** MEDIA kit: full diamond set, Silence trim with Copper material. */
-    private List<ItemStack> mediaItems() { return fullSet("DIAMOND", TrimMaterial.COPPER); }
+    private List<ItemStack> mediaItems() { return fullSet("DIAMOND", "DIAMOND", TrimMaterial.COPPER); }
 
-    /** STARK kit: full netherite set, Silence trim with Gold material. */
-    private List<ItemStack> starkItems() { return fullSet("NETHERITE", TrimMaterial.GOLD); }
+    /** STARK kit: diamond armor (Silence trim, Gold) with netherite sword and pickaxe. */
+    private List<ItemStack> starkItems() { return fullSet("DIAMOND", "NETHERITE", TrimMaterial.GOLD); }
 
     /** Shared MEDIA/STARK loadout (same enchantments), only tier and trim material differ. */
-    private List<ItemStack> fullSet(String tier, TrimMaterial trimMat) {
-        ItemStack helmet = trim(item(Material.valueOf(tier + "_HELMET"),
+    private List<ItemStack> fullSet(String armorTier, String toolTier, TrimMaterial trimMat) {
+        ItemStack helmet = trim(item(Material.valueOf(armorTier + "_HELMET"),
                 e(Enchantment.PROTECTION, 4), e(Enchantment.RESPIRATION, 3), e(Enchantment.AQUA_AFFINITY, 1),
                 e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)), trimMat);
-        ItemStack chest = trim(item(Material.valueOf(tier + "_CHESTPLATE"),
+        ItemStack chest = trim(item(Material.valueOf(armorTier + "_CHESTPLATE"),
                 e(Enchantment.PROTECTION, 4), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)), trimMat);
-        ItemStack legs = trim(item(Material.valueOf(tier + "_LEGGINGS"),
+        ItemStack legs = trim(item(Material.valueOf(armorTier + "_LEGGINGS"),
                 e(Enchantment.BLAST_PROTECTION, 4), e(Enchantment.SWIFT_SNEAK, 3),
                 e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)), trimMat);
-        ItemStack boots = trim(item(Material.valueOf(tier + "_BOOTS"),
+        ItemStack boots = trim(item(Material.valueOf(armorTier + "_BOOTS"),
                 e(Enchantment.BLAST_PROTECTION, 4), e(Enchantment.FEATHER_FALLING, 4),
                 e(Enchantment.DEPTH_STRIDER, 3), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1)), trimMat);
-        ItemStack sword = item(Material.valueOf(tier + "_SWORD"),
+        ItemStack sword = item(Material.valueOf(toolTier + "_SWORD"),
                 e(Enchantment.SHARPNESS, 5), e(Enchantment.SWEEPING_EDGE, 3), e(Enchantment.KNOCKBACK, 1),
                 e(Enchantment.LOOTING, 3), e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
-        ItemStack pick = item(Material.valueOf(tier + "_PICKAXE"),
+        ItemStack pick = item(Material.valueOf(toolTier + "_PICKAXE"),
                 e(Enchantment.SILK_TOUCH, 1), e(Enchantment.EFFICIENCY, 5),
                 e(Enchantment.UNBREAKING, 3), e(Enchantment.MENDING, 1));
         return List.of(helmet, chest, legs, boots, sword, pick);
