@@ -12,6 +12,7 @@ api:
   port:    19484
   token:   "CHANGE_ME"
   # GET /status?player=Name  (Header: Authorization: Bearer TOKEN) -> معلومات الباند/البلاك ليست/الكيك
+  # GET /banned[?permanent=true]  (نفس التوكن) -> قائمة المحظورين حالياً (يستعملها براكتس لتصفير نقاطهم)
 
 discord:
   link: "https://discord.gg/5B9vXFRuE5"

@@ -33,6 +33,9 @@ import java.util.regex.Pattern;
  *   GET  /status?player=Name        أو   POST /status  Body: {"player":"Name"}
  *   Header: Authorization: Bearer TOKEN
  *   Response: {"ok":true,"player":"Name","banned":true,"ban":{...},"blacklisted":false,"blacklist":null,"kicks":{...}}
+ * قائمة المحظورين حالياً (لبلوقن براكتس):
+ *   GET  /banned[?permanent=true]   Header: Authorization: Bearer TOKEN
+ *   Response: {"ok":true,"banned":["name1","name2"]}
  * يشتغل فقط لو api.enabled: true (سيرفر واحد فقط).
  */
 public final class UnpunishApi {
@@ -98,6 +101,7 @@ public final class UnpunishApi {
         this.server.setExecutor(executor);
         this.server.createContext("/unpunish", ex -> handle(ex, expected));
         this.server.createContext("/status", ex -> handleStatus(ex, expected));
+        this.server.createContext("/banned", ex -> handleBanned(ex, expected));
         this.server.start();
     }
 
@@ -152,6 +156,33 @@ public final class UnpunishApi {
     }
 
     // ───────────────────────── /status ─────────────────────────
+
+    private void handleBanned(HttpExchange ex, byte[] expected) throws IOException {
+        try {
+            if (!"GET".equals(ex.getRequestMethod())) { send(ex, 405, "{\"ok\":false}"); return; }
+
+            String auth = ex.getRequestHeaders().getFirst("Authorization");
+            byte[] given = (auth == null ? "" : auth).getBytes(StandardCharsets.UTF_8);
+            if (!MessageDigest.isEqual(given, expected)) { send(ex, 401, "{\"ok\":false}"); return; }
+
+            String q = ex.getRequestURI().getRawQuery();
+            boolean permanentOnly = q != null && q.contains("permanent=true");
+
+            StringBuilder sb = new StringBuilder("{\"ok\":true,\"banned\":[");
+            boolean first = true;
+            for (String n : data.getBannedNames(permanentOnly)) {
+                if (!NAME.matcher(n).matches()) continue;
+                if (!first) sb.append(',');
+                sb.append('"').append(n).append('"');
+                first = false;
+            }
+            sb.append("]}");
+            send(ex, 200, sb.toString());
+        } catch (Exception e) {
+            log.warning("[API] error: " + e);
+            try { send(ex, 500, "{\"ok\":false}"); } catch (IOException ignored) { }
+        }
+    }
 
     private void handleStatus(HttpExchange ex, byte[] expected) throws IOException {
         try {

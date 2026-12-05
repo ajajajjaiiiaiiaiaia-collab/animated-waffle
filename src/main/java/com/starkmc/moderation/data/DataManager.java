@@ -260,6 +260,19 @@ public class DataManager {
       }
    }
 
+   /** أسماء المحظورين حالياً (lowercase). permanentOnly=true => الدائم فقط. */
+   public java.util.List<String> getBannedNames(boolean permanentOnly) {
+      long now = System.currentTimeMillis();
+      java.util.List<String> out = new java.util.ArrayList<>();
+      for (java.util.Map.Entry<String, DataManager.PunishmentEntry> e : this.banCache.entrySet()) {
+         long exp = e.getValue().expires();
+         if (exp == -1L || (!permanentOnly && exp > now)) {
+            out.add(e.getKey());
+         }
+      }
+      return out;
+   }
+
    public void ban(String name, long durationMs, String reason, String by) {
       String key = name.toLowerCase();
       long now = System.currentTimeMillis();
