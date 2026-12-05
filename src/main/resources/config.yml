@@ -243,6 +243,17 @@ tab-flag:
 spectator:
   speed-item-slot: 8    # مكان ايتم سرعة الطيران في الهوتبار (1-8) — السلوت 0 للبوصلة
 
+# تصفير نقاط اللاعبين المحظورين: يسحب القائمة من StarkModeration (GET /banned) كل فترة
+# url = عنوان الـ API حق StarkModeration (api.port) ، token = نفس api.token هناك
+ban-sync:
+  enabled: false
+  url: "http://127.0.0.1:19484/banned"
+  token: "CHANGE_ME"
+  interval-seconds: 60
+  permanent-only: false
+  reset-all-stats: false
+  reset-tier: true
+
 # ريست التوبات الأسبوعي (كل الستاتس تتصفر، والنسخة القديمة تنحفظ في جدول stats_history)
 # يوم الجمعة 00:00 بتوقيت العراق. أول 2 في كل نوع توب عام ياخذون رتبة مؤقتة (LuckPerms) لمدة 3 أيام
 weekly-reset:

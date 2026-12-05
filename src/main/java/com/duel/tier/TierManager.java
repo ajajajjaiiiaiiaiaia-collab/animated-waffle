@@ -53,6 +53,12 @@ public class TierManager implements Listener {
 
     public List<OverallEntry> getOverall() { return overallCache; }
 
+    /** يشيل اللاعب من الكاش (بعد حذف بروفايلاته من القاعدة) ويعيد حساب التوب. */
+    public void forget(UUID uuid) {
+        profiles.remove(uuid);
+        topDirty = true;
+    }
+
     /** مجموع نقاط اللاعب من كل الأرينات اللي تأهل فيها. */
     public int overallPoints(UUID uuid) {
         Map<String, TierProfile> m = profiles.get(uuid);

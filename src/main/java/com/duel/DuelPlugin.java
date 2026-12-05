@@ -80,6 +80,7 @@ public class DuelPlugin extends JavaPlugin {
     private com.duel.managers.FlySpectatorManager flySpectatorManager;
     private TrimManager         trimManager;
     private com.duel.managers.WeeklyResetManager weeklyResetManager;
+    private com.duel.managers.BanSyncManager banSyncManager;
     private RematchManager      rematchManager;
     private com.duel.tier.TierManager tierManager;
 
@@ -109,6 +110,7 @@ public class DuelPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(tierManager, this);
         this.hologramManager     = new HologramManager(this);
         this.weeklyResetManager  = new com.duel.managers.WeeklyResetManager(this);
+        this.banSyncManager      = new com.duel.managers.BanSyncManager(this);
         getCommand("weeklyreset").setExecutor((sender, cmd, label, args) -> {
             if (args.length == 1 && args[0].equalsIgnoreCase("confirm")) {
                 weeklyResetManager.resetNow();
@@ -226,6 +228,7 @@ public class DuelPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         if (weeklyResetManager != null) weeklyResetManager.stop();
+        if (banSyncManager != null) banSyncManager.stop();
         try { if (flySpectatorManager != null && flySpectatorManager.hasPacketGuard()) com.duel.listeners.ExplosionPacketGuard.unregister(); } catch (Throwable ignored) {}
         if (flySpectatorManager != null) flySpectatorManager.shutdown();
         if (spawnFlightManager != null) spawnFlightManager.stop();
