@@ -1,0 +1,17 @@
+name: StarkCombat
+version: 1.0.0
+main: com.stark.combat.StarkCombat
+api-version: '1.21'
+description: Combat tag - action bar timer, kill on logout, blocked commands.
+commands:
+  combat:
+    description: Manage StarkCombat
+    usage: /combat <reload|list|add|remove|time>
+    permission: starkcombat.admin
+permissions:
+  starkcombat.admin:
+    description: Manage StarkCombat
+    default: op
+  starkcombat.bypass:
+    description: Never gets combat tagged and can use blocked commands
+    default: false

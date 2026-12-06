@@ -1,0 +1,44 @@
+# StarkCombat configuration
+
+# How many seconds a player stays in combat after the last hit.
+combat-time: 15
+
+# Action bar shown above the hotbar. Placeholders: %time% (seconds left), %player% (opponent).
+actionbar: "&c&lCombat: &f%time% &7( vs %player% )"
+
+# Kill players who log out (or get kicked) while in combat.
+kill-on-quit: true
+
+# Commands that can't be used during combat (without the slash).
+# You can also manage them in-game: /combat add <command>, /combat remove <command>
+blocked-commands:
+  - tp
+  - tpa
+  - tpahere
+  - tpaccept
+  - home
+  - homes
+  - spawn
+  - warp
+  - back
+  - rtp
+  - kit
+  - duel
+  - enderchest
+  - ec
+
+messages:
+  blocked-command: "&cYou can't use &e/%command% &cwhile in combat!"
+  combat-start: "&cYou are now in combat with &e%player%&c! Don't log out!"
+  combat-end: "&aYou are no longer in combat."
+  quit-broadcast: "&c%player% &7logged out during combat and was killed."
+  no-permission: "&cYou don't have permission to do that."
+  reloaded: "&aStarkCombat config reloaded."
+  list-header: "&6Blocked commands in combat:"
+  list-empty: "&7No blocked commands."
+  added: "&aAdded &e/%command% &ato the blocked commands."
+  already-added: "&e/%command% &cis already blocked."
+  removed: "&aRemoved &e/%command% &afrom the blocked commands."
+  not-found: "&e/%command% &cis not in the blocked list."
+  time-set: "&aCombat time set to &e%time%s&a."
+  usage: "&cUsage: /combat <reload|list|add <cmd>|remove <cmd>|time <seconds>>"
