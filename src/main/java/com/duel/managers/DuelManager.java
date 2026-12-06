@@ -45,6 +45,7 @@ public class DuelManager {
             return;
         }
         if (isInDuel(p1) || isInDuel(p2)) return;
+        closePanels(p1, p2);
 
         // ── أرينا عشوائية (السهم): نختار الأرينا هنا ونخفيها لين النقل ──
         final boolean random = com.duel.utils.RandomArena.is(mapWorld);
@@ -110,7 +111,14 @@ public class DuelManager {
     }
 
     /** ranked = true فقط للمباريات من الكيو (تحسب على التوبات). /duel و rematch ما تحسب. */
+    /** يقفل لوحة /menu لو كانت مفتوحة عند أي من اللاعبين. */
+    private void closePanels(Player... players) {
+        if (plugin.getStatsPanelManager() == null) return;
+        for (Player p : players) plugin.getStatsPanelManager().close(p);
+    }
+
     public void startDuel(Player p1, Player p2, Arena arena, int roundsRequested, String mapWorld, long holdTicks, boolean ranked) {
+        closePanels(p1, p2);
         final long startedAt = System.currentTimeMillis();
         final int rounds = Math.max(1, Math.min(com.duel.gui.RoundsAnvilGUI.MAX_ROUNDS, roundsRequested));
         String templateWorld = (mapWorld != null && arena.getWorlds().contains(mapWorld))

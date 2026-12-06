@@ -62,6 +62,10 @@ commands:
     usage: /tiertop [arena]
     aliases: [ttop]
     permission: duelplugin.play
+  menu:
+    description: Open the 3D menu panel (stats, top, settings)
+    usage: /menu [player]
+    permission: duelplugin.play
   settings:
     description: Open your personal settings menu
     usage: /settings

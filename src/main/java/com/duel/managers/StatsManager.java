@@ -72,12 +72,6 @@ public class StatsManager {
         }, 20L, CACHE_REFRESH_TICKS);
     }
 
-    /** يمسح كاش لاعب ويطلب تحديث التوبات (بعد تعديل ستاتس اللاعب في القاعدة مباشرة). */
-    public void invalidate(UUID uuid) {
-        playerStatsCache.remove(uuid);
-        dirty.set(true);
-    }
-
     private String cacheKey(String arenaId, TopType type) {
         return (arenaId == null ? "*global*" : arenaId.toLowerCase()) + ":" + type;
     }

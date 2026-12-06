@@ -1,7 +1,10 @@
 package com.duel.listeners;
 
 import com.duel.DuelPlugin;
+import org.bukkit.GameMode;
+import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -28,6 +31,8 @@ public class PlayerJoinListener implements Listener {
         if (plugin.getPartyDuelManager().isInPartyDuel(player)) {
             plugin.getPartyDuelManager().forceRelease(player);
         }
+        // لاعب خرج وهو متفرج (أو أي وضع) وسط ماتش ورجع والعالم لسا موجود → ينزل عند الفايت. نرجّعه للسبون.
+        plugin.getServer().getScheduler().runTaskLater(plugin, () -> sendStrayToSpawn(player), 1L);
         plugin.getServer().getScheduler().runTaskLater(plugin, () -> {
             giveDuelSword(player);
             // Apply saved settings (hide players, scoreboard, etc.)
@@ -86,6 +91,50 @@ public class PlayerJoinListener implements Listener {
         // Free caches
         plugin.getPlayerKitManager().unloadPlayer(player.getUniqueId());
         plugin.getSettingsManager().unload(player.getUniqueId());
+    }
+
+    /** هل هذا عالم نسخة ماتش مؤقتة (duel_arena_...)؟ */
+    private boolean isMatchWorld(World w) {
+        if (w == null) return false;
+        String prefix = plugin.getConfig().getString("settings.arena-copy-prefix", "duel_arena_");
+        return !prefix.isEmpty() && w.getName().startsWith(prefix);
+    }
+
+    /**
+     * لو اللاعب دخل السيرفر وهو داخل عالم ماتش وما هو داخل أي جلسة (متفرج/ميت خرج وسط المباراة):
+     * نطلّعه من وضع المشاهدة وننظّف أغراضه وننقله للسبون.
+     */
+    private void sendStrayToSpawn(Player p) {
+        if (!p.isOnline() || !isMatchWorld(p.getWorld())) return;
+        if (plugin.getDuelManager().isInDuel(p) || plugin.getPartyDuelManager().isInPartyDuel(p)) return;
+        try {
+            // لو بقيت حالة متفرج بالذاكرة (نادر) نطلّعه منها أول
+            if (plugin.getSpectateCommand().isSpectating(p)) plugin.getSpectateCommand().stopSpectating(p);
+            plugin.getFlySpectatorManager().exit(p);
+
+            // شيل أغراض المتفرج المحفوظة في ملف اللاعب (بوصلة + ريشة السرعة)
+            for (int i = 0; i < p.getInventory().getSize(); i++) {
+                ItemStack it = p.getInventory().getItem(i);
+                if (plugin.getFlySpectatorManager().isCompass(it) || plugin.getFlySpectatorManager().isSpeedItem(it)) {
+                    p.getInventory().setItem(i, null);
+                }
+            }
+            p.setWalkSpeed(0.2f);
+            p.setFlySpeed(0.1f);
+            p.setInvulnerable(false);
+            p.setCollidable(true);
+            p.setFlying(false);
+            p.setAllowFlight(false);
+            p.setFallDistance(0f);
+            p.setFireTicks(0);
+            plugin.getArenaManager().clearArenaPotions(p);
+            p.setGameMode(GameMode.SURVIVAL);
+            p.teleport(plugin.getSpawnManager().getSpawn());
+            p.setScoreboard(org.bukkit.Bukkit.getScoreboardManager().getMainScoreboard());
+        } catch (Throwable t) {
+            plugin.getLogger().log(java.util.logging.Level.WARNING,
+                    "[Join] failed to send stray player to spawn: " + p.getName(), t);
+        }
     }
 
     public void giveDuelSword(Player player) {

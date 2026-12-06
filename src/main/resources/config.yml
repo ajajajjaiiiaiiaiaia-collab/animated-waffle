@@ -243,17 +243,6 @@ tab-flag:
 spectator:
   speed-item-slot: 8    # مكان ايتم سرعة الطيران في الهوتبار (1-8) — السلوت 0 للبوصلة
 
-# تصفير نقاط اللاعبين المحظورين: يسحب القائمة من StarkModeration (GET /banned) كل فترة
-# url = عنوان الـ API حق StarkModeration (api.port) ، token = نفس api.token هناك
-ban-sync:
-  enabled: false
-  url: "http://127.0.0.1:19484/banned"
-  token: "CHANGE_ME"
-  interval-seconds: 60
-  permanent-only: false
-  reset-all-stats: false
-  reset-tier: true
-
 # ريست التوبات الأسبوعي (كل الستاتس تتصفر، والنسخة القديمة تنحفظ في جدول stats_history)
 # يوم الجمعة 00:00 بتوقيت العراق. أول 2 في كل نوع توب عام ياخذون رتبة مؤقتة (LuckPerms) لمدة 3 أيام
 weekly-reset:
@@ -336,3 +325,23 @@ tier:
   season:
     auto-end-days: 0              # 0 = يدوي فقط (/tier admin season end)
     soft-reset-keep: 0.5          # كم % من فرق التقييم عن البداية يبقى بعد نهاية الموسم
+
+# ── /stats 3D panel ──
+stats-panel:
+  enabled: true
+  title: "STARK"              # plain text = gradient title; use & codes for a custom look; "" hides the header title
+  title-from: "00FF87"        # gradient start color (hex)
+  title-to: "60EFFF"          # gradient end color (hex)
+  subtitle: "&7P R A C T I C E"   # small line under the title, "" to hide
+  sounds: true
+  distance: 3.4        # distance between the player and the panel (blocks)
+  y-offset: -0.1       # panel height relative to the eyes
+  seat-height: 1.0     # how many blocks the player floats above the ground while the menu is open
+  ground-snap: true    # panel bottom edge touches the ground (ignores y-offset when true)
+  ground-gap: 0.04     # gap above the ground so the frame is never inside the floor (raise it, e.g. 0.15, if it still looks sunk)
+  head-mode: GUI       # GUI (default) or FIXED — how player heads are drawn; try FIXED if heads still look tilted
+  head-yaw: 0          # rotate heads around Y (degrees). Use 180 if you see the back of the head, 90/-90 if it looks sideways
+  animated-background: true   # moving mix of green shades behind the panel
+  animation-speed: 1.0         # 0.5 = slower, 2.0 = faster
+  rotation-offset: 0   # set 180 if the panel text looks mirrored/backwards
+  debug: false          # true = prints seat/ground heights to the console (for troubleshooting)

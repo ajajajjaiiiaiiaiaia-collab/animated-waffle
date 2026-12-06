@@ -80,9 +80,10 @@ public class DuelPlugin extends JavaPlugin {
     private com.duel.managers.FlySpectatorManager flySpectatorManager;
     private TrimManager         trimManager;
     private com.duel.managers.WeeklyResetManager weeklyResetManager;
-    private com.duel.managers.BanSyncManager banSyncManager;
     private RematchManager      rematchManager;
     private com.duel.tier.TierManager tierManager;
+    private com.duel.stats.StatsPanelManager statsPanelManager;
+    private InventoryListener inventoryListener;
 
     @Override
     public void onEnable() {
@@ -110,7 +111,6 @@ public class DuelPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(tierManager, this);
         this.hologramManager     = new HologramManager(this);
         this.weeklyResetManager  = new com.duel.managers.WeeklyResetManager(this);
-        this.banSyncManager      = new com.duel.managers.BanSyncManager(this);
         getCommand("weeklyreset").setExecutor((sender, cmd, label, args) -> {
             if (args.length == 1 && args[0].equalsIgnoreCase("confirm")) {
                 weeklyResetManager.resetNow();
@@ -165,6 +165,8 @@ public class DuelPlugin extends JavaPlugin {
 
         getCommand("leave").setExecutor(new com.duel.commands.LeaveCommand(this));
 
+        this.statsPanelManager = new com.duel.stats.StatsPanelManager(this);
+        { var sc = new com.duel.commands.StatsCommand(this); getCommand("menu").setExecutor(sc); getCommand("menu").setTabCompleter(sc); }
         getCommand("settings").setExecutor(new SettingsCommand(this));
 
         getCommand("leaderboard").setExecutor(new com.duel.commands.LeaderboardCommand(this));
@@ -204,7 +206,8 @@ public class DuelPlugin extends JavaPlugin {
         getServer().getPluginManager().registerEvents(playerJoinListener, this);
         getServer().getPluginManager().registerEvents(new PartyListener(this), this);
         getServer().getPluginManager().registerEvents(new PartyDuelListener(this), this);
-        getServer().getPluginManager().registerEvents(new InventoryListener(this), this);
+        this.inventoryListener = new InventoryListener(this);
+        getServer().getPluginManager().registerEvents(inventoryListener, this);
         getServer().getPluginManager().registerEvents(new com.duel.listeners.RoundsAnvilListener(this), this);
         getServer().getPluginManager().registerEvents(new DuelListener(this), this);
         getServer().getPluginManager().registerEvents(new com.duel.listeners.FrozenItemListener(this), this);
@@ -227,8 +230,8 @@ public class DuelPlugin extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (statsPanelManager != null) statsPanelManager.shutdown();
         if (weeklyResetManager != null) weeklyResetManager.stop();
-        if (banSyncManager != null) banSyncManager.stop();
         try { if (flySpectatorManager != null && flySpectatorManager.hasPacketGuard()) com.duel.listeners.ExplosionPacketGuard.unregister(); } catch (Throwable ignored) {}
         if (flySpectatorManager != null) flySpectatorManager.shutdown();
         if (spawnFlightManager != null) spawnFlightManager.stop();
@@ -277,4 +280,6 @@ public class DuelPlugin extends JavaPlugin {
     public TrimManager getTrimManager()                          { return trimManager; }
     public RematchManager getRematchManager()                    { return rematchManager; }
     public com.duel.tier.TierManager getTierManager()            { return tierManager; }
+    public com.duel.stats.StatsPanelManager getStatsPanelManager() { return statsPanelManager; }
+    public InventoryListener getInventoryListener() { return inventoryListener; }
 }

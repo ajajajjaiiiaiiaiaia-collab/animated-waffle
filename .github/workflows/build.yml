@@ -2,7 +2,7 @@ name: Build Practice
 
 on:
   push:
-    branches: [duel]
+    branches: [duel-menu-play]
   workflow_dispatch:
 
 permissions:
@@ -24,8 +24,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete duel-latest --cleanup-tag --yes || true
-          gh release create duel-latest target/Practice.jar \
-            --title "Practice (Duel V97) latest build" \
+          gh release delete duel-menu-play-latest --cleanup-tag --yes || true
+          gh release create duel-menu-play-latest target/Practice.jar \
+            --title "Practice (duel-menu-play) latest build" \
             --notes "Automatic build from commit ${GITHUB_SHA::7}" \
             --target "$GITHUB_SHA"

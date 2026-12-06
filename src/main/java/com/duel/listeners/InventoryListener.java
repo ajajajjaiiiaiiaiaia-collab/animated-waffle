@@ -55,6 +55,10 @@ public class InventoryListener implements Listener {
 
     @EventHandler
     public void onInteract(PlayerInteractEvent event) {
+        if (plugin.getStatsPanelManager() != null && plugin.getStatsPanelManager().isOpen(event.getPlayer())) {
+            event.setCancelled(true);
+            return;
+        }
         if (event.getHand() != EquipmentSlot.HAND) return;
         Player player = event.getPlayer();
 
@@ -560,6 +564,11 @@ public class InventoryListener implements Listener {
 
     /** يبدأ مباراة كيو لاعبين (أرينا عادية أو عشوائية). *Random = هذا اللاعب ما يعرف الأرينا لين النقل. */
     private void startQueueMatch(Player player, Player opponent, Arena arena, boolean playerRandom, boolean opponentRandom) {
+        // لوحة /menu المفتوحة تنقفل للاثنين قبل ما تبدأ المباراة
+        if (plugin.getStatsPanelManager() != null) {
+            plugin.getStatsPanelManager().close(player);
+            plugin.getStatsPanelManager().close(opponent);
+        }
         // سكّر القائمة للاثنين (باقي كيوهاتهم انلغت تلقائياً)
         player.closeInventory();
         if (opponent.getOpenInventory().getTopInventory().getHolder() instanceof GameSelectorGUI) {
@@ -591,6 +600,77 @@ public class InventoryListener implements Listener {
                 pendingMatch.remove(player.getUniqueId());
                 pendingMatch.remove(opponent.getUniqueId());
             }, DuelManager.INTRO_TICKS);
+        }
+    }
+
+    // ─────────────────────────────────────────
+    //  API للوحة /menu (تبويب PLAY) — نفس منطق GameSelectorGUI
+    // ─────────────────────────────────────────
+
+    /** كليك على أرينا: ينضم للكيو، أو يطلع منها لو فيها. */
+    public void panelQueueToggle(Player player, Arena arena) {
+        if (plugin.getDuelManager().isInDuel(player)) {
+            player.sendMessage("§c⚔ You are currently in a duel!");
+            return;
+        }
+        if (plugin.getPartyManager().isInParty(player)) {
+            player.sendMessage("§c⚔ You can't duel while in a party. Leave your party first.");
+            return;
+        }
+        if (pendingMatch.contains(player.getUniqueId())) return;
+
+        if (plugin.getQueueManager().isQueuedFor(player, arena)) {
+            plugin.getQueueManager().removeFromArena(player, arena);
+            SoundUtils.playGuiClick(player);
+            player.sendMessage("§c⚔ Left queue for §e" + arena.getId() + "§c.");
+            return;
+        }
+        SoundUtils.playQueueJoin(player);
+        Player opponent = plugin.getQueueManager().addToQueue(player, arena);
+        if (opponent != null) {
+            startQueueMatch(player, opponent, arena, false, plugin.getQueueManager().consumeRandomMatched(opponent));
+        } else {
+            player.sendMessage("§aJoined queue for §e" + arena.getId() + "§a. Waiting for opponent...");
+        }
+    }
+
+    /** الكيو العشوائي: ينضم أو يطلع. */
+    public void panelRandomToggle(Player player) {
+        if (plugin.getDuelManager().isInDuel(player)) {
+            player.sendMessage("§c⚔ You are currently in a duel!");
+            return;
+        }
+        if (plugin.getPartyManager().isInParty(player)) {
+            player.sendMessage("§c⚔ You can't duel while in a party. Leave your party first.");
+            return;
+        }
+        if (pendingMatch.contains(player.getUniqueId())) return;
+
+        if (plugin.getQueueManager().isQueuedRandom(player)) {
+            plugin.getQueueManager().removeFromRandom(player);
+            SoundUtils.playGuiClick(player);
+            player.sendMessage("§c⚔ Left the random queue.");
+            return;
+        }
+        if (com.duel.utils.RandomArena.pick(plugin) == null) {
+            player.sendMessage("§c⚔ No arenas are available right now.");
+            return;
+        }
+        SoundUtils.playQueueJoin(player);
+        com.duel.managers.QueueManager.RandomMatch m = plugin.getQueueManager().addToRandomQueue(player);
+        if (m != null) {
+            startQueueMatch(player, m.opponent(), m.arena(), true, m.opponentWasRandom());
+        } else {
+            player.sendMessage("§aJoined the random queue. Waiting for opponent...");
+        }
+    }
+
+    /** يطلع من كل الكيوهات. */
+    public void panelLeaveAll(Player player) {
+        if (plugin.getQueueManager().isQueued(player)) {
+            plugin.getQueueManager().removeFromQueue(player);
+            SoundUtils.playGuiClick(player);
+            player.sendMessage("§c⚔ You left all queues.");
         }
     }
 
