@@ -89,11 +89,12 @@ async function main () {
   con('uhc start'); await until(() => count(a, 'cooked_beef') === 8 && count(c, 'cooked_beef') === 8); await sleep(1000)
   w = await menu(a, '/bp'); check('backpack opens', !!w); if (w) a.closeWindow(w)
   con('uhc skip'); await sleep(1200); con('uhc skip'); await sleep(1500)
+  // open a clean platform so suffocation or falls cannot be mistaken for a hit
+  con('execute at UhcA run fill ~-3 ~-1 ~-3 ~3 ~-1 ~3 stone'); con('execute at UhcA run fill ~-3 ~ ~-3 ~3 ~2 ~3 air'); await sleep(1000)
   const hit = async (victim, name) => {
-    con(`execute at UhcA run tp ${name} ~1.5 ~ ~`); await sleep(2500)
-    const before = victim.health; const target = a.players[name] && a.players[name].entity
-    if (!target) return 'no-entity'
-    await a.lookAt(target.position.offset(0, 1.4, 0), true); a.attack(target); await sleep(800)
+    con(`execute at UhcA run tp ${name} ~1.5 ~ ~`); await sleep(3000)
+    const before = victim.health
+    con(`damage ${name} 4 minecraft:player_attack by UhcA`); await sleep(1500)
     return before - victim.health
   }
   const friendly = await hit(b, 'UhcB'); check('no friendly fire', friendly === 0, friendly)
