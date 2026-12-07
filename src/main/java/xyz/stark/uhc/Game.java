@@ -505,12 +505,34 @@ final class Game {
             borderAt = elapsed;
         } else if (phase == Phase.SHRINK) {
             shrinkFor = elapsed - borderAt;
-            plugin.worlds().world().getWorldBorder().setSize(plugin.settings().get(Settings.Num.BORDER_END));
+            jumpBorder();
         } else {
             glowing = true;
         }
         advance();
         return true;
+    }
+
+    /** Closes the border at once, first moving inside anyone the new wall would leave out. */
+    private void jumpBorder() {
+        World world = plugin.worlds().world();
+        double end = Math.min(world.getWorldBorder().getSize(), plugin.settings().get(Settings.Num.BORDER_END));
+        double limit = end / 2 - 3;
+        for (Participant p : participants.values()) {
+            Player player = p.player();
+            if (!p.alive || player == null || player.getWorld() != world) {
+                continue;
+            }
+            Location at = player.getLocation();
+            if (Math.abs(at.getX()) > limit || Math.abs(at.getZ()) > limit) {
+                int x = (int) Math.floor(Math.max(-limit, Math.min(limit, at.getX())));
+                int z = (int) Math.floor(Math.max(-limit, Math.min(limit, at.getZ())));
+                player.leaveVehicle();
+                player.setFallDistance(0);
+                player.teleport(new Location(world, x + 0.5, world.getHighestBlockYAt(x, z) + 1, z + 0.5, at.getYaw(), at.getPitch()));
+            }
+        }
+        world.getWorldBorder().setSize(end);
     }
 
     private void expireOffline() {

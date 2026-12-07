@@ -106,7 +106,7 @@ final class GameListener implements Listener {
         }
         e.deathMessage(null);
         Participant part = game().participant(p.getUniqueId());
-        if (part == null || !part.alive || !game().isFighting(p.getUniqueId())) {
+        if (part == null || !part.alive || !game().isFighting(p.getUniqueId()) || game().phase() == Game.Phase.ENDING) {
             return;
         }
         Participant killer = p.getKiller() == null ? null : game().participant(p.getKiller().getUniqueId());
