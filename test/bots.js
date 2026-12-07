@@ -16,6 +16,8 @@ function connect (name) {
     setTimeout(() => reject(new Error('no spawn ' + name)), 60000)
   })
 }
+async function until (fn, ms = 90000) { const t = Date.now(); while (Date.now() - t < ms) { if (fn()) return true; await sleep(500) } return false }
+const heard = (name, text) => chats[name].filter(m => m.includes(text)).length
 const count = (bot, item) => bot.inventory.items().filter(i => i.name === item).reduce((a, i) => a + i.count, 0)
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
 async function menu (bot, command) {
@@ -32,10 +34,10 @@ async function main () {
   if (w) a.closeWindow(w)
   w = await menu(a, '/uhc panel'); check('host panel opens', !!w)
   if (w) a.closeWindow(w)
-  con('uhc open'); await sleep(15000)
+  { const n = heard('UhcA', 'تم فتح'); con('uhc open'); await until(() => heard('UhcA', 'تم فتح') > n) }
   a.chat('/uhc join'); await sleep(1000); b.chat('/uhc join'); await sleep(2000)
   const homeA = a.entity.position.clone()
-  con('uhc start'); await sleep(14000)
+  con('uhc start'); await until(() => count(a, 'cooked_beef') === 8); await sleep(2000)
   check('inventory cleared for event', count(a, 'diamond') === 0 && count(b, 'emerald') === 0)
   check('starter food', count(a, 'cooked_beef') === 8, count(a, 'cooked_beef'))
   check('scattered apart', dist(a.entity.position, b.entity.position) > 50, dist(a.entity.position, b.entity.position))
@@ -59,7 +61,10 @@ async function main () {
   con('uhc status'); await sleep(1000)
   con('uhc skip'); await sleep(3000); con('uhc skip'); await sleep(1500)
   con('uhc status'); await sleep(1000)
+  await sleep(5000)
+  console.log('boards', Object.keys(a.scoreboards), JSON.stringify(a.scoreboards.hp_tab && a.scoreboards.hp_tab.itemsMap))
   check('health shown', !!a.scoreboards.hp_tab && Object.keys(a.scoreboards.hp_tab.itemsMap).length >= 2)
+  check('nobody died from skipping', !chats.UhcA.some(m => m.includes('☠')) && a.health > 0 && b.health > 0, `${a.health} ${b.health} ${a.entity.position}`)
   con('kill UhcB'); await sleep(4000)
   con('data get entity UhcB playerGameType'); con('data get entity UhcB Dimension'); await sleep(1500)
   check('loser told they spectate', chats.UhcB.some(m => m.includes('تشاهد')), b.game.gameMode)
@@ -69,11 +74,11 @@ async function main () {
   check('loser restored', count(b, 'emerald') === 7 && b.game.gameMode === 'survival', `e=${count(b, 'emerald')} ${b.game.gameMode}`)
   check('returned to origin', dist(a.entity.position, homeA) < 3)
   // second event with every scenario, ended by a server stop
-  con('uhc open'); await sleep(15000)
+  { const n = heard('UhcA', 'تم فتح'); con('uhc open'); await until(() => heard('UhcA', 'تم فتح') > n) }
   a.chat('/uhc join'); await sleep(500); b.chat('/uhc join'); await sleep(1500)
   w = await menu(a, '/uhc panel')
   if (w) { await a.clickWindow(32, 0, 0).catch(() => {}); await sleep(1500); check('scenario menu', !!a.currentWindow); if (a.currentWindow) { await a.clickWindow(11, 0, 0).catch(() => {}); await sleep(1000); a.closeWindow(a.currentWindow) } }
-  con('uhc start'); await sleep(35000)
+  con('uhc start'); await until(() => count(a, 'cooked_beef') === 8); await sleep(2000)
   check('second start', count(a, 'cooked_beef') === 8 && count(a, 'diamond') === 0, `beef=${count(a, 'cooked_beef')} d=${count(a, 'diamond')}`)
   const lost = []
   a.on('end', () => lost.push('a'))
