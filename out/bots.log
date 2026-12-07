@@ -1,0 +1,38 @@
+CONSOLE> op UhcA
+CONSOLE> give UhcA diamond 5
+CONSOLE> give UhcB emerald 7
+PASS items given 
+PASS main menu opens 
+PASS host panel opens 
+CONSOLE> uhc open
+CONSOLE> uhc start
+PASS inventory cleared for event 
+PASS starter food 8
+PASS scattered apart 1102.8259155460576
+PASS sidebar visible 
+PASS foreign command blocked 
+CONSOLE> give UhcA iron_pickaxe 1
+CONSOLE> execute at UhcA run setblock ~1 ~ ~ iron_ore
+CONSOLE> execute at UhcA run tp @e[type=item,distance=..8] UhcA
+PASS cutclean gives ingot ingot=1 raw=0 block=iron_ore
+PASS rejoin keeps event inventory 
+CONSOLE> uhc skip
+CONSOLE> uhc skip
+CONSOLE> uhc status
+CONSOLE> uhc skip
+CONSOLE> uhc skip
+CONSOLE> uhc status
+CONSOLE> kill UhcB
+FAIL loser is spectator survival
+PASS winner announced 
+PASS winner restored d=5
+PASS loser restored e=7 survival
+PASS returned to origin 
+CONSOLE> uhc open
+PASS scenario menu 
+CONSOLE> uhc start
+FAIL second start 
+CONSOLE> stop
+KICKED UhcB {"type":"string","value":"Server closed"}
+KICKED UhcA {"type":"string","value":"Server closed"}
+FAILS 2
