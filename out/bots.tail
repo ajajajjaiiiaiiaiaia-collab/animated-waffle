@@ -1,0 +1,37 @@
+KICKED UhcA {"type":"compound","value":{"translate":{"type":"string","value":"multiplayer.disconnect.invalid_player_movement"}}}
+KICKED UhcB {"type":"compound","value":{"translate":{"type":"string","value":"multiplayer.disconnect.invalid_player_movement"}}}
+CONSOLE> op UhcA
+CONSOLE> give UhcA diamond 5
+CONSOLE> give UhcB emerald 7
+FAIL items given 
+FAIL main menu opens 
+FAIL host panel opens 
+CONSOLE> uhc open
+CONSOLE> uhc start
+PASS inventory cleared for event 
+FAIL starter food 0
+FAIL scattered apart 19
+FAIL sidebar visible 
+FAIL foreign command blocked 
+CONSOLE> give UhcA iron_pickaxe 1
+CONSOLE> execute at UhcA run setblock ~1 ~ ~ iron_ore
+SKIP dig: Invalid item object in equip (item is null or typeof item is not object)
+KICKED UhcB {"type":"compound","value":{"translate":{"type":"string","value":"multiplayer.disconnect.invalid_player_movement"}}}
+FAIL rejoin keeps event inventory 
+CONSOLE> uhc skip
+CONSOLE> uhc skip
+CONSOLE> uhc status
+CONSOLE> uhc skip
+CONSOLE> uhc skip
+CONSOLE> uhc status
+CONSOLE> kill UhcB
+FAIL loser is spectator survival
+FAIL winner announced 
+FAIL winner restored d=0
+FAIL loser restored e=0 survival
+PASS returned to origin 
+CONSOLE> uhc open
+CONSOLE> uhc start
+FAIL second start 
+CONSOLE> stop
+FAILS 13
