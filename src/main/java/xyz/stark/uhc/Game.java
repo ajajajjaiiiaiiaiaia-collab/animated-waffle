@@ -556,8 +556,11 @@ final class Game {
             }
         }
         long tag = plugin.settings().get(Settings.Num.COMBAT_TAG) * 1000L;
-        if (pvpAllowed() && p.lastAttacker != null && System.currentTimeMillis() - p.lastAttackedAt < tag) {
-            eliminateOffline(p, participants.get(p.lastAttacker));
+        long now = System.currentTimeMillis();
+        boolean attacked = p.lastAttacker != null && now - p.lastAttackedAt < tag;
+        boolean attacking = p.lastTarget != null && now - p.lastHitAt < tag;
+        if (pvpAllowed() && (attacked || attacking)) {
+            eliminateOffline(p, participants.get(attacked ? p.lastAttacker : p.lastTarget));
         } else {
             broadcast("<yellow>" + p.name + " <gray>" + Text.t("خرج، لديه " + plugin.settings().get(Settings.Num.REJOIN) + " دقائق للعودة",
                     "left and has " + plugin.settings().get(Settings.Num.REJOIN) + " minutes to return"));

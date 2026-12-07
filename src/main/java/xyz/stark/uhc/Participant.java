@@ -26,6 +26,8 @@ final class Participant {
     UUID lastAttacker;
     long lastAttackedAt;
     long protectedUntil;
+    UUID lastTarget;
+    long lastHitAt;
 
     Participant(UUID id, String name) {
         this.id = id;

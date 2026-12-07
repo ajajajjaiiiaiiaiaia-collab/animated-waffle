@@ -214,8 +214,8 @@ final class GameListener implements Listener {
         a.protectedUntil = 0; // attacking ends No Clean protection
         v.lastAttacker = a.id;
         v.lastAttackedAt = System.currentTimeMillis();
-        a.lastAttacker = a.lastAttacker == null ? v.id : a.lastAttacker;
-        a.lastAttackedAt = System.currentTimeMillis();
+        a.lastTarget = v.id;
+        a.lastHitAt = System.currentTimeMillis();
 
         if (plugin.settings().on(Scenario.SWITCHEROO) && e.getDamager() instanceof AbstractArrow) {
             Location one = victim.getLocation();
