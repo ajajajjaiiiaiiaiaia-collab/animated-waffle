@@ -35,6 +35,8 @@ async function main () {
   w = await menu(a, '/uhc panel'); check('host panel opens', !!w)
   if (w) a.closeWindow(w)
   { const n = heard('UhcA', 'تم فتح'); con('uhc open'); await until(() => heard('UhcA', 'تم فتح') > n) }
+  const scores = []
+  a._client.on('scoreboard_score', p => scores.push(p))
   a.chat('/uhc join'); await sleep(1000); b.chat('/uhc join'); await sleep(2000)
   const homeA = a.entity.position.clone()
   con('uhc start'); await until(() => count(a, 'cooked_beef') === 8); await sleep(2000)
@@ -62,8 +64,8 @@ async function main () {
   con('uhc skip'); await sleep(3000); con('uhc skip'); await sleep(1500)
   con('uhc status'); await sleep(1000)
   await sleep(5000)
-  console.log('boards', Object.keys(a.scoreboards), JSON.stringify(a.scoreboards.hp_tab && a.scoreboards.hp_tab.itemsMap))
-  check('health shown', !!a.scoreboards.hp_tab && Object.keys(a.scoreboards.hp_tab.itemsMap).length >= 2)
+  check('health scores sent', scores.some(p => p.scoreName === 'hp_tab' && p.itemName === 'UhcB' && p.value === 20))
+  check('sidebar lines sent', scores.some(p => p.scoreName === 'uhc'))
   check('nobody died from skipping', !chats.UhcA.some(m => m.includes('☠')) && a.health > 0 && b.health > 0, `${a.health} ${b.health} ${a.entity.position}`)
   con('kill UhcB'); await sleep(4000)
   con('data get entity UhcB playerGameType'); con('data get entity UhcB Dimension'); await sleep(1500)
@@ -73,9 +75,40 @@ async function main () {
   check('winner restored', count(a, 'diamond') === 5 && count(a, 'cooked_beef') === 0, `d=${count(a, 'diamond')}`)
   check('loser restored', count(b, 'emerald') === 7 && b.game.gameMode === 'survival', `e=${count(b, 'emerald')} ${b.game.gameMode}`)
   check('returned to origin', dist(a.entity.position, homeA) < 3)
-  // second event with every scenario, ended by a server stop
+  // team event: 2 v 1 with Timebomb on a small pre-generated world
+  const c = await connect('UhcC'); await sleep(2000)
+  const cfg = 'server/plugins/StarkUHC/config.yml'
+  fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/team-size: 1/, 'team-size: 2').replace(/border-size: 2000/, 'border-size: 200').replace('- HASTEY_BOYS', '- TIMEBOMB\n- BACKPACK'))
+  con('uhc reload'); await sleep(1000)
+  { const n = heard('UhcA', 'تم فتح'); con('uhc open'); await until(() => heard('UhcA', 'تم فتح') > n) }
+  con('uhc pregen'); await sleep(2000)
+  check('pregen finishes', await until(() => { con('uhc status'); return fs.readFileSync('out/server.log', 'utf8').includes('العالم جاهز') }, 120000))
+  a.chat('/uhc join'); await sleep(700); b.chat('/uhc join'); await sleep(700); c.chat('/uhc join'); await sleep(700)
+  a.chat('/team invite UhcB'); await sleep(1000); b.chat('/team accept UhcA'); await sleep(1000)
+  check('team formed', chats.UhcA.some(m => m.includes('انضم للفريق')))
+  con('uhc start'); await until(() => count(a, 'cooked_beef') === 8 && count(c, 'cooked_beef') === 8); await sleep(1000)
+  w = await menu(a, '/bp'); check('backpack opens', !!w); if (w) a.closeWindow(w)
+  con('uhc skip'); await sleep(1200); con('uhc skip'); await sleep(1500)
+  const hit = async (victim, name) => {
+    con(`execute at UhcA run tp ${name} ~1.5 ~ ~`); await sleep(2500)
+    const before = victim.health; const target = a.players[name] && a.players[name].entity
+    if (!target) return 'no-entity'
+    await a.lookAt(target.position.offset(0, 1.4, 0), true); a.attack(target); await sleep(800)
+    return before - victim.health
+  }
+  const friendly = await hit(b, 'UhcB'); check('no friendly fire', friendly === 0, friendly)
+  const enemy = await hit(c, 'UhcC'); check('enemy takes damage', enemy > 0, enemy)
+  con('kill UhcC'); await sleep(2000)
+  const chest = c.findBlock ? a.findBlock({ matching: bl => bl.name === 'chest', maxDistance: 12 }) : null
+  check('timebomb chest', !!chest)
+  check('kill credited', chats.UhcB.some(m => m.includes('على يد')))
+  check('team wins', chats.UhcB.some(m => m.includes('الفائز') || m.includes('UhcA, UhcB')))
+  await sleep(20000)
+  check('team event restored', count(a, 'diamond') === 5 && count(b, 'emerald') === 7)
+  // last event, ended by a server stop
   { const n = heard('UhcA', 'تم فتح'); con('uhc open'); await until(() => heard('UhcA', 'تم فتح') > n) }
   a.chat('/uhc join'); await sleep(500); b.chat('/uhc join'); await sleep(1500)
+  c.quit(); fs.writeFileSync(cfg, fs.readFileSync(cfg, 'utf8').replace(/team-size: 2/, 'team-size: 1')); con('uhc reload'); await sleep(500)
   w = await menu(a, '/uhc panel')
   if (w) { await a.clickWindow(32, 0, 0).catch(() => {}); await sleep(1500); check('scenario menu', !!a.currentWindow); if (a.currentWindow) { await a.clickWindow(11, 0, 0).catch(() => {}); await sleep(1000); a.closeWindow(a.currentWindow) } }
   con('uhc start'); await until(() => count(a, 'cooked_beef') === 8); await sleep(2000)
