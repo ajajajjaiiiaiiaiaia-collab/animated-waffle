@@ -23,12 +23,8 @@ jobs:
         run: |
           UA="stark-uhc-ci/1.0 (stark-mc.net)"
           mkdir -p server/plugins out
-          url=$(curl -sfA "$UA" https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/258 | jq -r '.downloads["server:default"].url')
+          url=$(curl -sfA "$UA" https://fill.papermc.io/v3/projects/paper/versions/26.1.2/builds | jq -r 'max_by(.id).downloads["server:default"].url')
           curl -sfA "$UA" -o server/paper.jar "$url"
-          for p in viaversion viabackwards; do
-            u=$(curl -sfA "$UA" "https://api.modrinth.com/v2/project/$p/version" | jq -r '[.[]|select(.loaders|index("paper"))][0].files[0].url')
-            curl -sfLA "$UA" -o server/plugins/$p.jar "$u"
-          done
           cp target/StarkUHC.jar server/plugins/
           echo eula=true > server/eula.txt
           printf 'online-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nenforce-secure-profile=false\nwhite-list=false\n' > server/server.properties

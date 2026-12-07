@@ -7,7 +7,7 @@ const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} $
 const chats = {}
 function connect (name) {
   return new Promise((resolve, reject) => {
-    const bot = mineflayer.createBot({ host: '127.0.0.1', port: 25565, username: name, version: '26.1', auth: 'offline', physicsEnabled: false })
+    const bot = mineflayer.createBot({ host: '127.0.0.1', port: 25565, username: name, version: '26.1', auth: 'offline' })
     chats[name] = chats[name] || []
     bot.on('messagestr', m => chats[name].push(m))
     bot.on('kicked', r => console.log('KICKED', name, JSON.stringify(r)))
