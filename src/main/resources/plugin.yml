@@ -1,0 +1,33 @@
+name: StarkUHC
+version: '${project.version}'
+main: xyz.stark.uhc.StarkUHC
+api-version: '26.1'
+author: STARK NETWORK
+description: Premium UHC event core for STARK NETWORK
+load: POSTWORLD
+commands:
+  uhc:
+    description: UHC event menu and commands
+    usage: /uhc
+  team:
+    description: UHC teams
+    usage: /team <invite|accept|leave|info> [player]
+    aliases: [uhcteam]
+  tc:
+    description: UHC team chat
+    usage: /tc <message>
+  sc:
+    description: Send your coordinates to your team
+    usage: /sc
+    aliases: [uhccoords]
+  bp:
+    description: Team backpack (Backpack scenario)
+    usage: /bp
+    aliases: [backpack]
+permissions:
+  starkuhc.play:
+    description: Join UHC events
+    default: true
+  starkuhc.host:
+    description: Host UHC events (control panel)
+    default: op
