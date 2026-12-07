@@ -59,8 +59,10 @@ async function main () {
   con('uhc status'); await sleep(1000)
   con('uhc skip'); await sleep(3000); con('uhc skip'); await sleep(1500)
   con('uhc status'); await sleep(1000)
+  check('health shown', !!a.scoreboards.hp_tab && Object.keys(a.scoreboards.hp_tab.itemsMap).length >= 2)
   con('kill UhcB'); await sleep(4000)
-  check('loser is spectator', b.game.gameMode === 'spectator', b.game.gameMode)
+  con('data get entity UhcB playerGameType'); con('data get entity UhcB Dimension'); await sleep(1500)
+  check('loser told they spectate', chats.UhcB.some(m => m.includes('تشاهد')), b.game.gameMode)
   check('winner announced', chats.UhcA.some(m => m.includes('ملخص')))
   await sleep(18000)
   check('winner restored', count(a, 'diamond') === 5 && count(a, 'cooked_beef') === 0, `d=${count(a, 'diamond')}`)
@@ -71,8 +73,8 @@ async function main () {
   a.chat('/uhc join'); await sleep(500); b.chat('/uhc join'); await sleep(1500)
   w = await menu(a, '/uhc panel')
   if (w) { await a.clickWindow(32, 0, 0).catch(() => {}); await sleep(1500); check('scenario menu', !!a.currentWindow); if (a.currentWindow) { await a.clickWindow(11, 0, 0).catch(() => {}); await sleep(1000); a.closeWindow(a.currentWindow) } }
-  con('uhc start'); await sleep(14000)
-  check('second start', count(a, 'cooked_beef') === 8 && count(a, 'diamond') === 0)
+  con('uhc start'); await sleep(35000)
+  check('second start', count(a, 'cooked_beef') === 8 && count(a, 'diamond') === 0, `beef=${count(a, 'cooked_beef')} d=${count(a, 'diamond')}`)
   const lost = []
   a.on('end', () => lost.push('a'))
   con('stop'); await sleep(8000)

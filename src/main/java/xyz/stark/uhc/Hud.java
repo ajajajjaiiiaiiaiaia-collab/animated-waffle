@@ -81,21 +81,15 @@ final class Hud {
         v.sidebar = v.board.registerNewObjective("uhc", Criteria.DUMMY, Text.mm("<gold><bold>UHC"));
         v.sidebar.setDisplaySlot(DisplaySlot.SIDEBAR);
         v.sidebar.numberFormat(NumberFormat.blank());
-        Objective tab = v.board.registerNewObjective("hp_tab", Criteria.HEALTH, Text.mm("<red>❤"));
+        Objective tab = v.board.registerNewObjective("hp_tab", Criteria.DUMMY, Text.mm("<red>❤"));
         tab.setDisplaySlot(DisplaySlot.PLAYER_LIST);
-        Objective name = v.board.registerNewObjective("hp_name", Criteria.HEALTH, Text.mm("<red>❤"));
+        Objective name = v.board.registerNewObjective("hp_name", Criteria.DUMMY, Text.mm("<red>❤"));
         name.setDisplaySlot(DisplaySlot.BELOW_NAME);
         v.board.registerNewTeam("ally").color(NamedTextColor.GREEN);
         v.board.registerNewTeam("enemy").color(NamedTextColor.WHITE);
         v.bar = BossBar.bossBar(Component.empty(), 1f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
         p.setScoreboard(v.board);
         p.showBossBar(v.bar);
-        // seed health so it does not read 0 until the first damage
-        for (Player other : Bukkit.getOnlinePlayers()) {
-            int health = (int) Math.ceil(other.getHealth());
-            tab.getScore(other.getName()).setScore(health);
-            name.getScore(other.getName()).setScore(health);
-        }
         return v;
     }
 
@@ -146,6 +140,7 @@ final class Hud {
         lines.add("<gradient:#ffd452:#ff7a18>" + plugin.settings().footer());
         render(v, lines);
         updateBar(v);
+        updateHealth(v);
 
         var ally = v.board.getTeam("ally");
         var enemy = v.board.getTeam("enemy");
@@ -164,6 +159,21 @@ final class Hud {
         p.sendPlayerListHeaderAndFooter(
                 Text.mm("\n<bold><gradient:#ffd452:#ff7a18>" + plugin.settings().serverName() + " UHC</gradient></bold>\n"),
                 Text.mm("\n<gray>" + game.phase().label() + "\n<gradient:#ffd452:#ff7a18>" + plugin.settings().footer() + "\n"));
+    }
+
+    /** Hearts under names and in the tab list, golden hearts included. */
+    private void updateHealth(View v) {
+        Objective tab = v.board.getObjective("hp_tab");
+        Objective name = v.board.getObjective("hp_name");
+        for (Participant other : plugin.game().participants.values()) {
+            Player player = other.player();
+            if (player == null || tab == null || name == null) {
+                continue;
+            }
+            int health = (int) Math.ceil(player.getHealth() + player.getAbsorptionAmount());
+            tab.getScore(other.name).setScore(health);
+            name.getScore(other.name).setScore(health);
+        }
     }
 
     private void render(View v, List<String> lines) {
