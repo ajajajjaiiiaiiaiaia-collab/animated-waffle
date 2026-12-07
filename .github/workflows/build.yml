@@ -1,13 +1,13 @@
-name: build-starkuhc
+name: test-starkuhc
 on:
   push:
-    branches: [uhc]
-  workflow_dispatch:
+    branches: [uhc-test]
 permissions:
   contents: write
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -15,10 +15,38 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - run: mvn -B -q package
-      - name: Publish release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Run server and bots
         run: |
-          gh release delete uhc-latest --yes --cleanup-tag || true
-          gh release create uhc-latest target/StarkUHC.jar --title "StarkUHC latest" --notes "Auto build" --target "$GITHUB_SHA"
+          UA="stark-uhc-ci/1.0 (stark-mc.net)"
+          mkdir -p server/plugins out
+          url=$(curl -sfA "$UA" https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/258 | jq -r '.downloads["server:default"].url')
+          curl -sfA "$UA" -o server/paper.jar "$url"
+          for p in viaversion viabackwards; do
+            u=$(curl -sfA "$UA" "https://api.modrinth.com/v2/project/$p/version" | jq -r '[.[]|select(.loaders|index("paper"))][0].files[0].url')
+            curl -sfLA "$UA" -o server/plugins/$p.jar "$u"
+          done
+          cp target/StarkUHC.jar server/plugins/
+          echo eula=true > server/eula.txt
+          printf 'online-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nenforce-secure-profile=false\n' > server/server.properties
+          mkdir -p server/plugins/StarkUHC
+          sed 's/countdown-seconds: 15/countdown-seconds: 3/' src/main/resources/config.yml > server/plugins/StarkUHC/config.yml
+          mkfifo server/console.fifo
+          (cd server && tail -f console.fifo | timeout 600 java -Xmx3G -jar paper.jar --nogui > ../out/server.log 2>&1) &
+          for i in $(seq 1 120); do grep -q 'Done (' out/server.log 2>/dev/null && break; sleep 2; done
+          (cd test && npm i --silent mineflayer@4.39.0)
+          NODE_PATH=test/node_modules timeout 300 node test/bots.js > out/bots.log 2>&1 || true
+          sleep 5
+          ls server/plugins/StarkUHC/snapshots > out/snapshots.txt || true
+          cp server/plugins/StarkUHC/config.yml out/config-after.yml
+          find server -type d -name 'uhc_*' > out/worlds.txt || true
+          tail -c 20000 out/bots.log > out/bots.tail
+      - name: Save results
+        if: always()
+        run: |
+          git config user.name ci; git config user.email ci@users.noreply.github.com
+          git add -f out
+          git commit -qm "results [skip ci]" && git push -q origin HEAD:uhc-test

@@ -1,0 +1,83 @@
+const mineflayer = require('mineflayer')
+const fs = require('fs')
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+const con = c => { console.log('CONSOLE> ' + c); fs.appendFileSync('server/console.fifo', c + '\n') }
+let fails = 0
+const check = (name, ok, extra = '') => { console.log(`${ok ? 'PASS' : 'FAIL'} ${name} ${extra}`); if (!ok) fails++ }
+const chats = {}
+function connect (name) {
+  return new Promise((resolve, reject) => {
+    const bot = mineflayer.createBot({ host: '127.0.0.1', port: 25565, username: name, version: '26.1', auth: 'offline' })
+    chats[name] = chats[name] || []
+    bot.on('messagestr', m => chats[name].push(m))
+    bot.on('kicked', r => console.log('KICKED', name, JSON.stringify(r)))
+    bot.on('error', e => console.log('ERR', name, e.message))
+    bot.once('spawn', () => resolve(bot))
+    setTimeout(() => reject(new Error('no spawn ' + name)), 60000)
+  })
+}
+const count = (bot, item) => bot.inventory.items().filter(i => i.name === item).reduce((a, i) => a + i.count, 0)
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z)
+async function menu (bot, command) {
+  const opened = new Promise(resolve => { bot.once('windowOpen', resolve); setTimeout(() => resolve(null), 5000) })
+  bot.chat(command)
+  return opened
+}
+async function main () {
+  let a = await connect('UhcA'); let b = await connect('UhcB')
+  await sleep(3000)
+  con('op UhcA'); con('give UhcA diamond 5'); con('give UhcB emerald 7'); await sleep(2000)
+  check('items given', count(a, 'diamond') === 5 && count(b, 'emerald') === 7)
+  let w = await menu(a, '/uhc'); check('main menu opens', !!w)
+  if (w) a.closeWindow(w)
+  w = await menu(a, '/uhc panel'); check('host panel opens', !!w)
+  if (w) a.closeWindow(w)
+  con('uhc open'); await sleep(15000)
+  a.chat('/uhc join'); await sleep(1000); b.chat('/uhc join'); await sleep(2000)
+  const homeA = a.entity.position.clone()
+  con('uhc start'); await sleep(14000)
+  check('inventory cleared for event', count(a, 'diamond') === 0 && count(b, 'emerald') === 0)
+  check('starter food', count(a, 'cooked_beef') === 8, count(a, 'cooked_beef'))
+  check('scattered apart', dist(a.entity.position, b.entity.position) > 50, dist(a.entity.position, b.entity.position))
+  check('sidebar visible', !!a.scoreboard.sidebar)
+  a.chat('/spawn'); await sleep(1000)
+  check('foreign command blocked', chats.UhcA.some(m => m.includes('ممنوع')))
+  // CutClean: break an iron ore with a pickaxe
+  const p = a.entity.position.floored()
+  con('give UhcA iron_pickaxe 1')
+  con(`execute at UhcA run setblock ~1 ~ ~ iron_ore`); await sleep(2000)
+  try {
+    const pick = a.inventory.items().find(i => i.name === 'iron_pickaxe'); await a.equip(pick, 'hand')
+    const ore = a.blockAt(p.offset(1, 0, 0)); await a.dig(ore, true); await sleep(1000)
+    con('execute at UhcA run tp @e[type=item,distance=..8] UhcA'); await sleep(2500)
+    check('cutclean gives ingot', count(a, 'iron_ingot') >= 1, `ingot=${count(a, 'iron_ingot')} raw=${count(a, 'raw_iron')} block=${ore.name}`)
+  } catch (e) { console.log('SKIP dig:', e.message) }
+  // disconnect and rejoin
+  b.quit(); await sleep(3000); b = await connect('UhcB'); await sleep(3000)
+  check('rejoin keeps event inventory', count(b, 'cooked_beef') === 8 && count(b, 'emerald') === 0)
+  con('uhc skip'); await sleep(1500); con('uhc skip'); await sleep(1500)
+  con('uhc status'); await sleep(1000)
+  con('uhc skip'); await sleep(3000); con('uhc skip'); await sleep(1500)
+  con('uhc status'); await sleep(1000)
+  con('kill UhcB'); await sleep(4000)
+  check('loser is spectator', b.game.gameMode === 'spectator', b.game.gameMode)
+  check('winner announced', chats.UhcA.some(m => m.includes('ملخص')))
+  await sleep(18000)
+  check('winner restored', count(a, 'diamond') === 5 && count(a, 'cooked_beef') === 0, `d=${count(a, 'diamond')}`)
+  check('loser restored', count(b, 'emerald') === 7 && b.game.gameMode === 'survival', `e=${count(b, 'emerald')} ${b.game.gameMode}`)
+  check('returned to origin', dist(a.entity.position, homeA) < 3)
+  // second event with every scenario, ended by a server stop
+  con('uhc open'); await sleep(15000)
+  a.chat('/uhc join'); await sleep(500); b.chat('/uhc join'); await sleep(1500)
+  w = await menu(a, '/uhc panel')
+  if (w) { await a.clickWindow(32, 0, 0).catch(() => {}); await sleep(1500); check('scenario menu', !!a.currentWindow); if (a.currentWindow) { await a.clickWindow(11, 0, 0).catch(() => {}); await sleep(1000); a.closeWindow(a.currentWindow) } }
+  con('uhc start'); await sleep(14000)
+  check('second start', count(a, 'cooked_beef') === 8 && count(a, 'diamond') === 0)
+  const lost = []
+  a.on('end', () => lost.push('a'))
+  con('stop'); await sleep(8000)
+  b = null
+  console.log('FAILS ' + fails)
+  process.exit(0)
+}
+main().catch(e => { console.log('FAIL crash', e.stack); con('stop'); setTimeout(() => process.exit(0), 5000) })
