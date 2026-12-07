@@ -1,6 +1,0 @@
-KICKED UhcA "\"You are not whitelisted on this server!\""
-FAIL crash Error: no spawn UhcA
-    at Timeout._onTimeout (/home/runner/work/animated-waffle/animated-waffle/test/bots.js:16:29)
-    at listOnTimeout (node:internal/timers:585:17)
-    at process.processTimers (node:internal/timers:521:7)
-CONSOLE> stop

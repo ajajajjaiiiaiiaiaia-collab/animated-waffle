@@ -31,7 +31,7 @@ jobs:
           done
           cp target/StarkUHC.jar server/plugins/
           echo eula=true > server/eula.txt
-          printf 'online-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nenforce-secure-profile=false\n' > server/server.properties
+          printf 'online-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nenforce-secure-profile=false\nwhite-list=false\n' > server/server.properties
           mkdir -p server/plugins/StarkUHC
           sed 's/countdown-seconds: 15/countdown-seconds: 3/' src/main/resources/config.yml > server/plugins/StarkUHC/config.yml
           mkfifo server/console.fifo
