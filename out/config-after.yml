@@ -1,0 +1,53 @@
+# ═══════════════ STARK UHC ═══════════════
+# language: ar أو en
+language: ar
+server-name: STARK
+footer: stark-mc.net
+
+# رابط Webhook ديسكورد (اتركه فارغا للتعطيل). لا تنشره لأحد.
+discord-webhook: ''
+
+# كل هذه القيم تتغير أيضا من لوحة التحكم /uhc panel
+settings:
+  min-players: 2
+  team-size: 1 # 1 = فردي
+  fill-teams: true # دمج اللاعبين بلا فريق عشوائيا
+  border-size: 200 # قطر الحدود بالبلوكات
+  border-end-size: 100
+  final-heal-minutes: 10
+  pvp-minutes: 20
+  border-minutes: 45 # متى يبدأ تقلص الحدود
+  shrink-minutes: 15 # مدة التقلص
+  glow-minutes: 5 # بعد انتهاء التقلص يتوهج الجميع (0 = معطل)
+  countdown-seconds: 3
+  rejoin-minutes: 5 # مهلة العودة بعد الخروج
+  combat-tag-seconds: 20
+  starter-food: 8
+  diamond-limit: 16 # لسيناريو Diamond Limit
+  eternal-day: true
+  golden-heads: true
+
+scenarios:
+- CUTCLEAN
+- HASTEY_BOYS
+- TIMEBOMB
+- BACKPACK
+
+# أوامر مسموحة للاعبين الأحياء أثناء اللعبة (غيرها يمنع)
+allowed-commands:
+- uhc
+- team
+- uhcteam
+- tc
+- sc
+- uhccoords
+- bp
+- backpack
+- msg
+- tell
+- w
+- r
+- reply
+internal:
+  worlds:
+  - /home/runner/work/animated-waffle/animated-waffle/server/./world/dimensions/minecraft/uhc_1796687534444
