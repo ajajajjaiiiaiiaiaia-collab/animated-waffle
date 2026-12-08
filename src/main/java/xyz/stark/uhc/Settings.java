@@ -1,6 +1,9 @@
 package xyz.stark.uhc;
 
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.World;
 import org.bukkit.configuration.file.FileConfiguration;
 
 import java.util.ArrayList;
@@ -91,6 +94,40 @@ final class Settings {
 
     void toggleFlag(String key) {
         cfg().set("settings." + key, !flag(key));
+        plugin.saveConfig();
+    }
+
+    /** Off unless the host turns it on. */
+    boolean spawnOnServerJoin() {
+        return cfg().getBoolean("settings.spawn-on-server-join", false);
+    }
+
+    void toggleSpawnOnServerJoin() {
+        cfg().set("settings.spawn-on-server-join", !spawnOnServerJoin());
+        plugin.saveConfig();
+    }
+
+    /** The host's spawn, or null if unset or its world is not loaded. */
+    Location spawn() {
+        World world = Bukkit.getWorld(cfg().getString("spawn.world", ""));
+        if (world == null) {
+            return null;
+        }
+        return new Location(world, cfg().getDouble("spawn.x"), cfg().getDouble("spawn.y"), cfg().getDouble("spawn.z"),
+                (float) cfg().getDouble("spawn.yaw"), (float) cfg().getDouble("spawn.pitch"));
+    }
+
+    void setSpawn(Location l) {
+        if (l == null) {
+            cfg().set("spawn", null);
+        } else {
+            cfg().set("spawn.world", l.getWorld().getName());
+            cfg().set("spawn.x", l.getX());
+            cfg().set("spawn.y", l.getY());
+            cfg().set("spawn.z", l.getZ());
+            cfg().set("spawn.yaw", l.getYaw());
+            cfg().set("spawn.pitch", l.getPitch());
+        }
         plugin.saveConfig();
     }
 

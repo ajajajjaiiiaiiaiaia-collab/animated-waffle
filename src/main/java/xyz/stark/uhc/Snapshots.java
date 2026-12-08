@@ -111,7 +111,8 @@ final class Snapshots {
         reset(p);
 
         org.bukkit.World world = Bukkit.getWorld(y.getString("world", ""));
-        Location to = world == null
+        Location spawn = plugin.settings().spawn();
+        Location to = spawn != null ? spawn : world == null
                 ? Bukkit.getWorlds().get(0).getSpawnLocation()
                 : new Location(world, y.getDouble("x"), y.getDouble("y"), y.getDouble("z"),
                         (float) y.getDouble("yaw"), (float) y.getDouble("pitch"));

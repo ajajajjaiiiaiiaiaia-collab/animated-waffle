@@ -230,6 +230,11 @@ final class Game {
             return false;
         }
         broadcast("<green>+ <white>" + p.getName() + " <dark_gray>(" + participants.size() + ")");
+        Location spawn = plugin.settings().spawn();
+        if (spawn != null) {
+            p.leaveVehicle();
+            p.teleport(spawn);
+        }
         Text.sound(p, "minecraft:entity.experience_orb.pickup", 1f);
         return true;
     }
