@@ -1,0 +1,31 @@
+CONSOLE> op UhcA
+CONSOLE> give UhcA diamond 5
+CONSOLE> give UhcB emerald 7
+CONSOLE> execute at UhcA run tp UhcA ~40 120 ~40
+CONSOLE> execute at UhcA run fill ~-4 119 ~-4 ~4 119 ~4 stone
+CONSOLE> execute at UhcA run fill ~-4 120 ~-4 ~4 124 ~4 air
+PASS spawn saved (-33.5, 120, -33.5)
+CONSOLE> effect give @a minecraft:resistance 600 4 true
+CONSOLE> tp UhcA 300 150 300
+CONSOLE> tp UhcB 320 150 320
+CONSOLE> uhc open
+PASS join teleports to spawn (-33.5, 120, -33.5) (-33.5, 120, -33.5)
+CONSOLE> uhc start
+PASS no /uhc spawn while fighting 
+CONSOLE> kill UhcB
+PASS event end returns to spawn (-33.5, 120, -33.5) (-33.5, 120, -33.5)
+PASS items restored d=5 e=7
+CONSOLE> effect give @a minecraft:resistance 600 4 true
+CONSOLE> tp UhcA 300 150 300
+CONSOLE> tp UhcB 320 150 320
+PASS /uhc spawn works after 
+CONSOLE> effect give @a minecraft:resistance 600 4 true
+CONSOLE> tp UhcA 300 150 300
+CONSOLE> tp UhcB 320 150 320
+PASS server join does not move by default (320.5, 56, 320.5)
+CONSOLE> uhc reload
+PASS server join option moves to spawn (-33.5, 120, -33.5)
+CONSOLE> stop
+KICKED UhcA {"type":"string","value":"Server closed"}
+KICKED UhcB {"type":"string","value":"Server closed"}
+FAILS 0
