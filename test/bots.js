@@ -32,7 +32,7 @@ async function main () {
   const S = a.entity.position.clone()
   a.chat('/uhc setspawn'); await sleep(1500)
   check('spawn saved', chats.UhcA.some(m => m.includes('تم تحديد السبون')), S.toString())
-  const away = async () => { con('tp UhcA 300 150 300'); con('tp UhcB 320 150 320'); await sleep(2500) }
+  const away = async () => { con('effect give @a minecraft:resistance 600 4 true'); con('tp UhcA 300 150 300'); con('tp UhcB 320 150 320'); await sleep(2500) }
   const at = bot => dist(bot.entity.position, S) < 3
   await away()
   { const n = heard('UhcA', 'تم فتح'); con('uhc open'); await until(() => heard('UhcA', 'تم فتح') > n) }
@@ -44,7 +44,7 @@ async function main () {
   check('no /uhc spawn while fighting', dist(a.entity.position, inGame) < 3 && count(a, 'cooked_beef') === 8)
   con('kill UhcB'); await sleep(25000)
   check('event end returns to spawn', at(a) && at(b), `${a.entity.position} ${b.entity.position}`)
-  check('items restored', count(a, 'diamond') === 5 && count(b, 'emerald') === 7)
+  check('items restored', count(a, 'diamond') === 5 && count(b, 'emerald') === 7, `d=${count(a, 'diamond')} e=${count(b, 'emerald')}`)
   await away(); a.chat('/uhc spawn'); await sleep(2000)
   check('/uhc spawn works after', at(a))
   await away(); b.quit(); await sleep(2000); b = await connect('UhcB'); await sleep(3000)
