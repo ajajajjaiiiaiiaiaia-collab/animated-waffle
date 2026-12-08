@@ -23,6 +23,8 @@ import java.util.logging.Level;
 final class Snapshots {
     private final StarkUHC plugin;
     private final File dir;
+    /** Players currently being sent home, so the containment check lets them leave. */
+    final java.util.Set<UUID> restoring = new java.util.HashSet<>();
 
     Snapshots(StarkUHC plugin) {
         this.plugin = plugin;
@@ -113,7 +115,14 @@ final class Snapshots {
                 ? Bukkit.getWorlds().get(0).getSpawnLocation()
                 : new Location(world, y.getDouble("x"), y.getDouble("y"), y.getDouble("z"),
                         (float) y.getDouble("yaw"), (float) y.getDouble("pitch"));
-        if (!p.teleport(to)) {
+        restoring.add(p.getUniqueId());
+        boolean moved;
+        try {
+            moved = p.teleport(to);
+        } finally {
+            restoring.remove(p.getUniqueId());
+        }
+        if (!moved) {
             plugin.getLogger().warning("Teleport blocked while restoring " + p.getName() + "; will retry on next join.");
             return;
         }
