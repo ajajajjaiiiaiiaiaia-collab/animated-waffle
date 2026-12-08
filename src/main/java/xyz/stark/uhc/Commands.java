@@ -14,8 +14,8 @@ import java.util.Locale;
 import java.util.Set;
 
 final class Commands implements TabExecutor {
-    private static final List<String> PLAYER = List.of("join", "leave", "spec", "tp", "scenarios", "top", "stats");
-    private static final List<String> HOST = List.of("panel", "open", "start", "skip", "stop", "world", "pregen", "status", "reload");
+    private static final List<String> PLAYER = List.of("join", "leave", "spec", "tp", "scenarios", "top", "stats", "spawn");
+    private static final List<String> HOST = List.of("panel", "open", "start", "skip", "stop", "world", "pregen", "status", "reload", "setspawn", "delspawn");
 
     private final StarkUHC plugin;
 
@@ -111,6 +111,32 @@ final class Commands implements TabExecutor {
                 plugin.reloadAll();
                 Text.send(sender, Text.t("<green>تمت إعادة التحميل", "<green>Reloaded"));
             }
+            case "setspawn" -> {
+                if (p == null) {
+                    Text.send(sender, "Players only.");
+                } else {
+                    setSpawn(p);
+                }
+            }
+            case "delspawn" -> {
+                plugin.settings().setSpawn(null);
+                Text.send(sender, Text.t("<yellow>تم حذف السبون", "<yellow>Spawn removed"));
+            }
+            case "spawn" -> {
+                if (p == null) {
+                    return;
+                }
+                Location spawn = plugin.settings().spawn();
+                if (spawn == null) {
+                    Text.send(p, Text.t("<red>لم يتم تحديد السبون", "<red>No spawn is set"));
+                } else if (game.isFighting(p.getUniqueId()) || plugin.snapshots().has(p.getUniqueId())) {
+                    // the event inventory must never leave the event world
+                    Text.send(p, Text.t("<red>لا يمكنك أثناء الحدث. للمشاهدين: /uhc leave",
+                            "<red>Not during the event. Spectators: /uhc leave"));
+                } else {
+                    p.teleport(spawn);
+                }
+            }
             case "panel" -> {
                 if (p != null) {
                     plugin.menus().host(p);
@@ -163,6 +189,15 @@ final class Commands implements TabExecutor {
             }
             default -> Text.send(sender, "/uhc " + String.join("|", PLAYER));
         }
+    }
+
+    void setSpawn(Player p) {
+        if (plugin.worlds().isEventWorld(p.getWorld())) {
+            Text.send(p, Text.t("<red>لا يمكن وضع السبون في عالم الحدث", "<red>The spawn cannot be in the event world"));
+            return;
+        }
+        plugin.settings().setSpawn(p.getLocation());
+        Text.send(p, Text.t("<green>تم تحديد السبون هنا", "<green>Spawn set here"));
     }
 
     private void team(Player p, String[] args) {

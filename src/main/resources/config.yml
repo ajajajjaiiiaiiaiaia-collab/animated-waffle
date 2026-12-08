@@ -26,6 +26,7 @@ settings:
   diamond-limit: 16     # لسيناريو Diamond Limit
   eternal-day: true
   golden-heads: true
+  spawn-on-server-join: false  # نقل للسبون عند دخول السيرفر (حدد السبون بـ /uhc setspawn)
 
 scenarios:
   - CUTCLEAN

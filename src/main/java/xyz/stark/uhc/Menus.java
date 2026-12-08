@@ -195,6 +195,11 @@ final class Menus implements Listener {
                 host(p);
             }
         });
+        menu.set(31, Text.item(Material.RECOVERY_COMPASS, "<green><bold>" + Text.t("حدد السبون هنا", "Set spawn here"),
+                plugin.settings().spawn() == null ? Text.t("<red>غير محدد", "<red>Not set") : Text.t("<green>محدد", "<green>Set")), c -> {
+            p.closeInventory();
+            p.performCommand("starkuhc:uhc setspawn");
+        });
         menu.set(32, Text.item(Material.ENCHANTED_BOOK, "<gold><bold>" + Text.t("السيناريوهات", "Scenarios")), c -> scenarios(p, true));
         menu.set(33, Text.item(Material.COMPARATOR, "<gold><bold>" + Text.t("الإعدادات", "Settings")), c -> settings(p));
         p.openInventory(menu.inventory);
@@ -252,6 +257,12 @@ final class Menus implements Listener {
         toggle(menu, p, 29, "eternal-day", Material.SUNFLOWER, Text.t("نهار دائم", "Eternal day"));
         toggle(menu, p, 31, "golden-heads", Material.PLAYER_HEAD, Text.t("الرؤوس الذهبية", "Golden heads"));
         toggle(menu, p, 33, "fill-teams", Material.CYAN_BANNER, Text.t("دمج الفرق عشوائيا", "Fill teams"));
+        boolean onJoin = plugin.settings().spawnOnServerJoin();
+        menu.set(28, Text.item(Material.RECOVERY_COMPASS, (onJoin ? "<green><bold>✔ " : "<red><bold>✘ ")
+                + Text.t("نقل للسبون عند دخول السيرفر", "Spawn on server join")), c -> {
+            plugin.settings().toggleSpawnOnServerJoin();
+            settings(p);
+        });
         menu.set(40, back(), c -> host(p));
         p.openInventory(menu.inventory);
     }

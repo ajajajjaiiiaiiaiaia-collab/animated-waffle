@@ -86,7 +86,17 @@ final class GameListener implements Listener {
                     plugin.snapshots().restore(p);
                 }
             }, 2L);
-        } else if (game().phase() == Game.Phase.LOBBY) {
+            return;
+        }
+        Location spawn = plugin.settings().spawn();
+        if (spawn != null && plugin.settings().spawnOnServerJoin()) {
+            Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                if (p.isOnline()) {
+                    p.teleport(spawn);
+                }
+            }, 2L);
+        }
+        if (game().phase() == Game.Phase.LOBBY) {
             Text.send(p, "<click:run_command:'/uhc join'><yellow>" + Text.t("حدث UHC مفتوح! ", "A UHC event is open! ")
                     + "<green><bold>" + Text.t("[ انضم ]", "[ JOIN ]"));
         }
