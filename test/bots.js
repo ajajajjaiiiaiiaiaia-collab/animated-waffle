@@ -100,6 +100,9 @@ async function main () {
   const friendly = await hit(b, 'UhcB'); check('no friendly fire', friendly === 0, friendly)
   const enemy = await hit(c, 'UhcC'); check('enemy takes damage', enemy > 0, enemy)
   con('kill UhcC'); await sleep(2000)
+  con('execute in minecraft:overworld run tp UhcC 0 150 0'); await sleep(1500)
+  con('data get entity UhcC Dimension'); await sleep(1500)
+  check('spectator cannot leave event world', /UhcC has the following entity data: "minecraft:uhc_/.test(fs.readFileSync('out/server.log', 'utf8')))
   const chest = c.findBlock ? a.findBlock({ matching: bl => bl.name === 'chest', maxDistance: 12 }) : null
   check('timebomb chest', !!chest)
   check('kill credited', chats.UhcB.some(m => m.includes('على يد')))

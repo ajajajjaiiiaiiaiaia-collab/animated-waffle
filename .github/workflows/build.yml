@@ -40,6 +40,20 @@ jobs:
           cp server/plugins/StarkUHC/config.yml out/config-after.yml
           find server -type d -name 'uhc_*' > out/worlds.txt || true
           tail -c 20000 out/bots.log > out/bots.tail
+      - name: Smoke test on Paper 26.3
+        run: |
+          UA="stark-uhc-ci/1.0 (stark-mc.net)"
+          mkdir -p s263/plugins
+          url=$(curl -sfA "$UA" https://fill.papermc.io/v3/projects/paper/versions/26.3/builds/258 | jq -r '.downloads["server:default"].url')
+          curl -sfA "$UA" -o s263/paper.jar "$url"
+          cp target/StarkUHC.jar s263/plugins/
+          echo eula=true > s263/eula.txt
+          mkfifo s263/fifo
+          (cd s263 && tail -f fifo | timeout 300 java -Xmx3G -jar paper.jar --nogui > ../out/server263.log 2>&1) &
+          for i in $(seq 1 120); do grep -q 'Done (' out/server263.log 2>/dev/null && break; sleep 2; done
+          for c in "uhc open" "uhc status" "uhc pregen"; do echo "$c" > s263/fifo; sleep 25; done
+          echo "uhc status" > s263/fifo; sleep 3; echo "uhc stop" > s263/fifo; sleep 15; echo stop > s263/fifo; sleep 20
+          find s263 -type d -name 'uhc_*' > out/worlds263.txt || true
       - name: Save results
         if: always()
         run: |

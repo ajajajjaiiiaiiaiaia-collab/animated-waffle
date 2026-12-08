@@ -37,6 +37,7 @@ import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Recipe;
 import org.bukkit.inventory.ShapedRecipe;
@@ -45,6 +46,7 @@ import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
 import java.util.Locale;
+import java.util.UUID;
 
 final class GameListener implements Listener {
     private final StarkUHC plugin;
@@ -325,10 +327,22 @@ final class GameListener implements Listener {
         }
     }
 
+    /** Nobody carries event items or spectator mode out of the event world. */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onTeleport(PlayerTeleportEvent e) {
+        UUID id = e.getPlayer().getUniqueId();
+        if (plugin.worlds().isEventWorld(e.getFrom().getWorld()) && !plugin.worlds().isEventWorld(e.getTo().getWorld())
+                && game().phase() != Game.Phase.IDLE && plugin.snapshots().has(id) && !plugin.snapshots().restoring.contains(id)) {
+            e.setCancelled(true);
+        }
+    }
+
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onCommand(PlayerCommandPreprocessEvent e) {
         Player p = e.getPlayer();
-        if (!game().isFighting(p.getUniqueId()) || !inEvent(p)) {
+        // spectators are held to the same list, or /home would let them fly around survival
+        boolean visiting = plugin.snapshots().has(p.getUniqueId()) && !StarkUHC.isHost(p);
+        if (!inEvent(p) || !(game().isFighting(p.getUniqueId()) || visiting)) {
             return;
         }
         String label = e.getMessage().substring(1).split(" ", 2)[0].toLowerCase(Locale.ROOT);
