@@ -1,0 +1,103 @@
+Downloading mojang_26.3.jar
+Applying patches
+Starting org.bukkit.craftbukkit.Main
+2026-12-08T19:22:47.555875894Z ServerMain WARN Advanced terminal features are not available in this environment
+[19:22:47 INFO]: [bootstrap] Running Java 25 (OpenJDK 64-Bit Server VM 25.0.5.1+2-LTS; Eclipse Adoptium Temurin-25.0.5.1+2) on Linux 7.0.0-1018-aws (amd64)
+[19:22:47 INFO]: [bootstrap] Loading Paper 26.3-258-main@9ee1fac (2026-11-22T12:09:08Z) for Minecraft 26.3
+[19:22:47 INFO]: [PluginInitializerManager] Initializing plugins...
+[19:22:47 INFO]: [PluginInitializerManager] Initialized 1 plugin
+[19:22:47 INFO]: [PluginInitializerManager] Bukkit plugins (1):
+ - StarkUHC (1.0.0)
+[19:22:51 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Initialising converters for DataConverter...
+[19:22:51 INFO]: [com.destroystokyo.paper.profile.PaperServicesDiscoveryService] Environment: Environment[discoveryUrl=https://discovery.minecraftservices.com/minecraft/client, name=PROD]
+[19:22:51 INFO]: [ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry] Finished initialising converters for DataConverter in 417.7ms
+[19:22:51 INFO]: Found new data pack paper, loading it automatically
+[19:22:52 INFO]: No existing world data, creating new world
+[19:22:52 INFO]: Loaded 1866 advancements
+[19:22:52 INFO]: Starting minecraft server version 26.3
+[19:22:52 INFO]: Loading properties
+[19:22:52 INFO]: This server is running Paper version 26.3-258-main@9ee1fac (2026-11-22T12:09:08Z) (Implementing API version 26.3.build.258-stable)
+[19:22:52 INFO]: [spark] This server bundles the spark profiler. For more information please visit https://docs.papermc.io/paper/profiling
+[19:22:53 INFO]: Server Ping Player Sample Count: 12
+[19:22:53 INFO]: Using 4 threads for Netty based IO
+[19:22:53 INFO]: [ca.spottedleaf.moonrise.common.util.FMA] FMA supported: true for Linux platform with feature flag: flags		: fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ss ht syscall nx pdpe1gb rdtscp lm constant_tsc arch_perfmon rep_good nopl xtopology nonstop_tsc cpuid aperfmperf tsc_known_freq pni pclmulqdq monitor vmx ssse3 fma cx16 pdcm pcid sse4_1 sse4_2 x2apic movbe popcnt tsc_deadline_timer aes xsave avx f16c rdrand hypervisor lahf_lm abm 3dnowprefetch cpuid_fault ssbd ibrs ibpb stibp ibrs_enhanced tpr_shadow flexpriority ept vpid ept_ad fsgsbase tsc_adjust bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 wbnoinvd ida arat vnmi avx512vbmi umip pku ospke waitpkg avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg tme avx512_vpopcntdq rdpid bus_lock_detect cldemote movdiri movdir64b md_clear serialize amx_bf16 avx512_fp16 amx_tile amx_int8 flush_l1d arch_capabilities
+[19:22:53 INFO]: [MoonriseCommon] Paper is using 1 worker threads, 1 I/O threads
+[19:22:53 INFO]: Default game type: SURVIVAL
+[19:22:53 INFO]: Generating keypair
+[19:22:53 INFO]: Starting Minecraft server on *:25565
+[19:22:53 INFO]: Paper: Using libdeflate (Linux x86_64) compression from Velocity.
+[19:22:53 INFO]: Paper: Using OpenSSL 3.x.x (Linux x86_64) cipher from Velocity.
+[19:22:53 INFO]: [StarkUHC] Loading server plugin StarkUHC v1.0.0
+[19:22:53 INFO]: Preparing level "world"
+[19:22:53 INFO]: Selecting spawn point for level 'minecraft:overworld'...
+[19:22:56 INFO]: Selecting spawn point for level 'minecraft:the_nether'...
+[19:22:56 INFO]: Selecting spawn point for level 'minecraft:the_end'...
+[19:22:56 INFO]: Loading 0 persistent chunks for level 'minecraft:overworld'...
+[19:22:56 INFO]: Preparing spawn area: 100%
+[19:22:56 INFO]: Prepared spawn area in 3007 ms
+[19:22:56 INFO]: Loading 0 persistent chunks for level 'minecraft:the_nether'...
+[19:22:56 INFO]: Preparing spawn area: 100%
+[19:22:56 INFO]: Prepared spawn area in 552 ms
+[19:22:56 INFO]: Loading 0 persistent chunks for level 'minecraft:the_end'...
+[19:22:56 INFO]: Preparing spawn area: 100%
+[19:22:56 INFO]: Prepared spawn area in 137 ms
+[19:22:56 INFO]: Done preparing level "world" (3.266s)
+[19:22:56 INFO]: [StarkUHC] Enabling StarkUHC v1.0.0
+[19:22:57 INFO]: [StarkUHC] StarkUHC ready. Use /uhc
+[19:22:57 INFO]: [spark] Starting background profiler...
+[19:22:57 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[19:22:57 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[19:22:57 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[19:22:57 INFO]: Running delayed init tasks
+[19:22:57 INFO]: Done (10.154s)! For help, type "help"
+[19:22:57 INFO]: *************************************************************************************
+[19:22:57 INFO]: This is the first time you're starting this server.
+[19:22:57 INFO]: It's recommended you read our 'Getting Started' documentation for guidance.
+[19:22:57 INFO]: View this and more helpful information here: https://docs.papermc.io/paper/next-steps
+[19:22:57 INFO]: *************************************************************************************
+[19:22:57 INFO]: *** Currently you are 15 builds behind ***
+[19:22:57 INFO]: *** It is highly recommended to download the latest build from https://papermc.io/downloads/paper ***
+[19:22:57 INFO]: Selecting spawn point for level 'minecraft:uhc_1796757777892'...
+[19:22:59 INFO]: Loading 0 persistent chunks for level 'minecraft:uhc_1796757777892'...
+[19:22:59 INFO]: Preparing spawn area: 100%
+[19:22:59 INFO]: Prepared spawn area in 1856 ms
+[19:22:59 INFO]: STARK UHC » تم فتح التسجيل في حدث UHC! [ اضغط للانضمام ]
+[19:23:22 INFO]: STARK UHC » التسجيل مفتوح | players 0 alive 0 time 00:00 world uhc_1796757777892
+[19:23:47 INFO]: STARK UHC » بدأ تجهيز العالم
+[19:24:12 INFO]: STARK UHC » التسجيل مفتوح | players 0 alive 0 time 00:00 world uhc_1796757777892 pregen 4%
+[19:24:15 INFO]: STARK UHC » تم إنهاء الحدث
+[19:24:15 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:uhc_1796757777892'
+[19:24:15 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:uhc_1796757777892'
+[19:24:15 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:uhc_1796757777892'
+[19:24:15 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:uhc_1796757777892'
+[19:24:15 INFO]: STARK UHC » تم
+[19:24:30 INFO]: System chat: Stopping the server
+[19:24:30 INFO]: Stopping server
+[19:24:30 INFO]: [StarkUHC] Disabling StarkUHC v1.0.0
+[19:24:30 INFO]: Saving players
+[19:24:30 INFO]: Saving worlds
+[19:24:30 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:overworld
+[19:24:30 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:overworld'
+[19:24:30 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:overworld'
+[19:24:30 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:overworld'
+[19:24:30 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:overworld' in 0.00s
+[19:24:30 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:overworld'
+[19:24:30 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:overworld'
+[19:24:30 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_nether
+[19:24:30 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_nether'
+[19:24:30 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_nether'
+[19:24:30 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_nether'
+[19:24:30 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_nether' in 0.00s
+[19:24:30 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_nether'
+[19:24:30 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_nether'
+[19:24:30 INFO]: Saving chunks for level 'ServerLevel[world]'/minecraft:the_end
+[19:24:30 INFO]: [ChunkHolderManager] Waiting 60s for chunk system to halt for world 'minecraft:the_end'
+[19:24:30 INFO]: [ChunkHolderManager] Halted chunk system for world 'minecraft:the_end'
+[19:24:30 INFO]: [ChunkHolderManager] Saving all chunkholders for world 'minecraft:the_end'
+[19:24:30 INFO]: [ChunkHolderManager] Saved 0 block chunks, 0 entity chunks, 0 poi chunks in world 'minecraft:the_end' in 0.00s
+[19:24:30 INFO]: [ChunkHolderManager] Waiting 60s for chunk I/O to halt for world 'minecraft:the_end'
+[19:24:30 INFO]: [ChunkHolderManager] Halted I/O scheduler for world 'minecraft:the_end'
+[19:24:30 INFO]: Waiting for all RegionFile I/O tasks to complete...
+[19:24:30 INFO]: All RegionFile I/O tasks to complete
+[19:24:30 INFO]: [MoonriseCommon] Awaiting termination of worker pool for up to 60s...
+[19:24:30 INFO]: [MoonriseCommon] Awaiting termination of I/O pool for up to 60s...
