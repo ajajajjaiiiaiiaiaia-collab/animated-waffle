@@ -28,7 +28,7 @@ async function menu (bot, command) {
 async function main () {
   const a = await connect('UhcA'); let b = await connect('UhcB'); await sleep(3000)
   con('op UhcA'); con('give UhcA diamond 5'); con('give UhcB emerald 7'); await sleep(1500)
-  con('execute at UhcA run tp UhcA ~40 120 ~40'); con('execute at UhcA run fill ~-3 119 ~-3 ~3 119 ~3 stone'); await sleep(3000)
+  con('execute at UhcA run tp UhcA ~40 120 ~40'); con('execute at UhcA run fill ~-4 119 ~-4 ~4 119 ~4 stone'); con('execute at UhcA run fill ~-4 120 ~-4 ~4 124 ~4 air'); await sleep(3000)
   const S = a.entity.position.clone()
   a.chat('/uhc setspawn'); await sleep(1500)
   check('spawn saved', chats.UhcA.some(m => m.includes('تم تحديد السبون')), S.toString())
