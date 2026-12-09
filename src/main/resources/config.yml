@@ -4,6 +4,9 @@ language: ar
 server-name: "STARK"
 footer: "stark-mc.net"
 
+# مكان العداد: actionbar (فوق الهوتبار) أو bossbar (أعلى الشاشة) أو both
+timer-position: actionbar
+
 # رابط Webhook ديسكورد (اتركه فارغا للتعطيل). لا تنشره لأحد.
 discord-webhook: ""
 

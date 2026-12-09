@@ -16,12 +16,13 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Sidebar, boss bar, tab list and name health for everyone in the event. */
+/** Sidebar, event timer, tab list and name health for everyone in the event. */
 final class Hud {
     private static final class View {
         Scoreboard board;
@@ -89,7 +90,6 @@ final class Hud {
         v.board.registerNewTeam("enemy").color(NamedTextColor.WHITE);
         v.bar = BossBar.bossBar(Component.empty(), 1f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS);
         p.setScoreboard(v.board);
-        p.showBossBar(v.bar);
         return v;
     }
 
@@ -123,23 +123,11 @@ final class Hud {
                 int half = (int) (plugin.worlds().world().getWorldBorder().getSize() / 2);
                 lines.add("<gold>▎<gray>" + Text.t("الحدود: ", "Border: ") + "<aqua>±" + half);
             }
-            if (me != null && me.team != null && me.team.members.size() > 1) {
-                lines.add("");
-                for (Participant mate : me.team.members) {
-                    if (mate == me) {
-                        continue;
-                    }
-                    Player other = mate.player();
-                    String state = !mate.alive ? "<dark_gray>☠" : other == null ? "<gray>…"
-                            : "<red>" + (int) Math.ceil(other.getHealth()) + "❤";
-                    lines.add(" <green>" + mate.name + " " + state);
-                }
-            }
         }
         lines.add("<dark_gray><st>                          </st> ");
         lines.add("<gradient:#ffd452:#ff7a18>" + plugin.settings().footer());
         render(v, lines);
-        updateBar(v);
+        updateTimer(p, v);
         updateHealth(v);
 
         var ally = v.board.getTeam("ally");
@@ -189,7 +177,7 @@ final class Hud {
         v.lines = count;
     }
 
-    private void updateBar(View v) {
+    private void updateTimer(Player p, View v) {
         Game game = plugin.game();
         String text;
         float progress = 1f;
@@ -211,6 +199,23 @@ final class Hud {
         v.bar.name(Text.mm(text));
         v.bar.progress(progress);
         v.bar.color(color);
+
+        // actionbar (above the hotbar), bossbar (top of the screen) or both
+        String where = plugin.getConfig().getString("timer-position", "actionbar").toLowerCase(Locale.ROOT);
+        if (where.equals("bossbar") || where.equals("both")) {
+            p.showBossBar(v.bar);
+        } else {
+            p.hideBossBar(v.bar);
+        }
+        if (!where.equals("bossbar")) {
+            String gauge = "";
+            if (game.phase().running() && game.nextEventIn() >= 0) {
+                int filled = Math.max(0, Math.min(10, Math.round(progress * 10)));
+                String tint = color == BossBar.Color.RED ? "<red>" : "<green>";
+                gauge = "  " + tint + "■".repeat(filled) + "<dark_gray>" + "■".repeat(10 - filled);
+            }
+            p.sendActionBar(Text.mm(text + gauge));
+        }
     }
 
     void clear(Player p) {
@@ -220,6 +225,7 @@ final class Hud {
             return;
         }
         p.hideBossBar(v.bar);
+        p.sendActionBar(Component.empty());
         p.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
         p.playerListName(null);
         p.sendPlayerListHeaderAndFooter(Component.empty(), Component.empty());
