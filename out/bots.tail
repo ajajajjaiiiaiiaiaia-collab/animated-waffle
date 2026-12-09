@@ -1,0 +1,17 @@
+CONSOLE> uhc reload
+CONSOLE> uhc open
+CONSOLE> uhc start
+actionbar: {"text":{"type":"compound","value":{"color":{"type":"string","value":"white"},"extra":{"type":"list","value":{"type":"compound","value":[{"color":{"type":"string","value":"dark_gray"},"extra":{"type":"list","value":{"type":"compound","value":[{"color":{"type":"string","value":"yellow"},"extra":{"type":"list","value":{"type":"compound","value":[{"color":{"type":"string","value":"green"},"text":{"type":"string","value":"■■■■■■■■■■"}}]}},"text":{"type":"string","value":"09:56  "}}]}},"text":{"type":"string","value":"» "}}]}},"text":{"type":"string","value":"الشفاء الأخير "}}}}
+PASS timer above hotbar with gauge 
+PASS no boss bar 0
+PASS sidebar lines still sent 
+PASS no teammate health in sidebar 
+CONSOLE> uhc reload
+PASS both shows boss bar too 
+CONSOLE> uhc stop
+PASS timer stops after event 
+CONSOLE> stop
+KICKED UhcA {"type":"string","value":"Server closed"}
+KICKED UhcB {"type":"string","value":"Server closed"}
+KICKED UhcC {"type":"string","value":"Server closed"}
+FAILS 0
