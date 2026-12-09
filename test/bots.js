@@ -28,7 +28,7 @@ async function menu (bot, command) {
 async function main () {
   const a = await connect('UhcA'); const b = await connect('UhcB'); const c = await connect('UhcC'); await sleep(3000)
   const bars = []; const boss = []; const lines = []
-  a.on('actionBar', m => bars.push(m.toString()))
+  a._client.on('action_bar', p => bars.push(JSON.stringify(p)))
   a._client.on('boss_bar', p => boss.push(p))
   a._client.on('scoreboard_score', p => { if (p.scoreName === 'uhc') lines.push(JSON.stringify(p)) })
   const cfg = 'server/plugins/StarkUHC/config.yml'
