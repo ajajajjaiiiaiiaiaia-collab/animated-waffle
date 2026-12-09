@@ -1,0 +1,3 @@
+team-size: 1          # 1 = فردي، لين 6
+fill-teams: true      # دمج اللاعبين بلا فريق عشوائيا
+friendly-fire: false  # هل يتأذى الزميل من زميله

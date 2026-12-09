@@ -1,0 +1,13 @@
+# رابط Webhook (فارغ = معطل). لا تنشره لأحد.
+webhook: ""
+
+# نصوص الإعلانات. اتركها فارغة للنص الافتراضي حسب اللغة.
+open:
+  title: ""
+  description: ""     # يقبل {scenarios}
+start:
+  title: ""
+  description: ""     # يقبل {players}
+finish:
+  title: ""
+  description: ""     # يقبل {winner} {duration} {top}

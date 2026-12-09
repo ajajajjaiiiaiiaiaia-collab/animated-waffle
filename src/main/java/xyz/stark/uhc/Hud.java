@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -201,7 +200,7 @@ final class Hud {
         v.bar.color(color);
 
         // actionbar (above the hotbar), bossbar (top of the screen) or both
-        String where = plugin.getConfig().getString("timer-position", "actionbar").toLowerCase(Locale.ROOT);
+        String where = plugin.settings().timerPosition();
         if (where.equals("bossbar") || where.equals("both")) {
             p.showBossBar(v.bar);
         } else {

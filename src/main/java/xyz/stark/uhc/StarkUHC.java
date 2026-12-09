@@ -12,8 +12,10 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.List;
+import java.util.logging.Level;
 
 public final class StarkUHC extends JavaPlugin {
+    private Database database;
     private Settings settings;
     private Snapshots snapshots;
     private Stats stats;
@@ -27,13 +29,21 @@ public final class StarkUHC extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        saveDefaultConfig();
         goldenHeadKey = new NamespacedKey(this, "golden_head");
-        settings = new Settings(this);
-        snapshots = new Snapshots(this);
-        stats = new Stats(this);
+        try {
+            database = new Database(getDataFolder());
+            Migration.run(this, database);
+            settings = new Settings(this, database);
+            snapshots = new Snapshots(this, database);
+        } catch (Exception e) {
+            // without storage players' items could not be protected, so do not run at all
+            getLogger().log(Level.SEVERE, "Could not open the data of StarkUHC; the plugin is disabled", e);
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        stats = new Stats(this, database);
         webhook = new Webhook(this);
-        worlds = new WorldManager(this);
+        worlds = new WorldManager(this, database);
         worlds.cleanupLeftovers();
         game = new Game(this);
         hud = new Hud(this);
@@ -69,6 +79,9 @@ public final class StarkUHC extends JavaPlugin {
         if (goldenHeadKey != null) {
             Bukkit.removeRecipe(goldenHeadKey);
         }
+        if (database != null) {
+            database.close();
+        }
     }
 
     ItemStack goldenHead() {
@@ -92,7 +105,6 @@ public final class StarkUHC extends JavaPlugin {
     }
 
     void reloadAll() {
-        reloadConfig();
         settings.load();
     }
 
