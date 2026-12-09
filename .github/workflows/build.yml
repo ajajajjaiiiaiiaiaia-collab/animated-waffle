@@ -30,35 +30,35 @@ jobs:
           printf 'online-mode=false\nspawn-protection=0\nview-distance=4\nsimulation-distance=4\nenforce-secure-profile=false\nwhite-list=false\n' > server/server.properties
           D=server/plugins/StarkUHC; mkdir -p $D/snapshots
           cat > $D/config.yml <<'EOT'
-language: en
-server-name: "OLDNAME"
-footer: "old.footer"
-timer-position: both
-discord-webhook: ""
-settings:
-  min-players: 2
-  team-size: 1
-  fill-teams: true
-  border-size: 300
-  border-end-size: 60
-  final-heal-minutes: 7
-  pvp-minutes: 9
-  border-minutes: 12
-  shrink-minutes: 3
-  glow-minutes: 1
-  countdown-seconds: 3
-  rejoin-minutes: 5
-  combat-tag-seconds: 20
-  starter-food: 6
-  diamond-limit: 16
-  eternal-day: true
-  golden-heads: true
-  spawn-on-server-join: false
-scenarios:
-  - CUTCLEAN
-  - TIMBER
-allowed-commands: [uhc, team, tc, sc, bp]
-EOT
+          language: en
+          server-name: "OLDNAME"
+          footer: "old.footer"
+          timer-position: both
+          discord-webhook: ""
+          settings:
+            min-players: 2
+            team-size: 1
+            fill-teams: true
+            border-size: 300
+            border-end-size: 60
+            final-heal-minutes: 7
+            pvp-minutes: 9
+            border-minutes: 12
+            shrink-minutes: 3
+            glow-minutes: 1
+            countdown-seconds: 3
+            rejoin-minutes: 5
+            combat-tag-seconds: 20
+            starter-food: 6
+            diamond-limit: 16
+            eternal-day: true
+            golden-heads: true
+            spawn-on-server-join: false
+          scenarios:
+            - CUTCLEAN
+            - TIMBER
+          allowed-commands: [uhc, team, tc, sc, bp]
+          EOT
           printf 'e61ec747-63aa-3f2f-b20f-00773dd3ea92:\n  name: UhcA\n  wins: 9\n  kills: 20\n  deaths: 3\n  games: 12\n' > $D/stats.yml
           printf 'world: world\nx: 5.5\ny: 90.0\nz: 5.5\nyaw: 0.0\npitch: 0.0\ngamemode: SURVIVAL\ninventory: []\nender: []\nlevel: 7\nexp: 0.0\nhealth: 20.0\nfood: 20\nsaturation: 5.0\neffects: []\n' > $D/snapshots/e61ec747-63aa-3f2f-b20f-00773dd3ea92.yml
           mkfifo server/console.fifo
