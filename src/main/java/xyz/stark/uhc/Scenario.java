@@ -29,6 +29,11 @@ enum Scenario {
         this.en = en;
     }
 
+    /** Its name in scenarios.yml, e.g. HASTEY_BOYS -> hastey-boys. */
+    String key() {
+        return name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
+    }
+
     String description() {
         return Text.t(ar, en);
     }

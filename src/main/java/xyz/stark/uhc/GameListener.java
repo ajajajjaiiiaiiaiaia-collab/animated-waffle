@@ -219,7 +219,7 @@ final class GameListener implements Listener {
         if (v == null || a == null) {
             return;
         }
-        if (!game().pvpAllowed() || (a.team != null && a.team == v.team)) {
+        if (!game().pvpAllowed() || (a.team != null && a.team == v.team && !plugin.settings().friendlyFire())) {
             e.setCancelled(true);
             return;
         }
@@ -359,7 +359,7 @@ final class GameListener implements Listener {
         if (label.startsWith("starkuhc:")) {
             label = label.substring("starkuhc:".length());
         }
-        if (!plugin.getConfig().getStringList("allowed-commands").contains(label)) {
+        if (!plugin.settings().allowedCommands().contains(label)) {
             e.setCancelled(true);
             Text.send(p, Text.t("<red>هذا الأمر ممنوع أثناء اللعبة", "<red>That command is disabled during the game"));
         }

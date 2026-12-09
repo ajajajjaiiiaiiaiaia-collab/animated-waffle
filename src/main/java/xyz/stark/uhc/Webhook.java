@@ -16,7 +16,7 @@ final class Webhook {
     }
 
     void send(String title, String description, int color) {
-        String url = plugin.getConfig().getString("discord-webhook", "");
+        String url = plugin.settings().webhookUrl();
         if (url == null || url.isBlank()) {
             return;
         }

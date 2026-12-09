@@ -1,0 +1,9 @@
+min-players: 2
+rejoin-minutes: 5        # مهلة العودة بعد الخروج
+combat-tag-seconds: 20   # الخروج أثناء القتال خلالها = موت
+starter-food: 8
+golden-heads: true
+spawn-on-server-join: false   # حدد السبون بـ /uhc setspawn
+
+# أوامر مسموحة للاعبين أثناء اللعبة (غيرها يمنع)
+allowed-commands: [uhc, team, uhcteam, tc, sc, uhccoords, bp, backpack, msg, tell, w, r, reply]

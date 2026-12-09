@@ -1,13 +1,9 @@
 package xyz.stark.uhc;
 
-import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
-
-import java.io.File;
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Comparator;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -15,44 +11,51 @@ final class Stats {
     record Row(UUID id, String name, int wins, int kills, int deaths, int games) {
     }
 
-    private final StarkUHC plugin;
-    private final File file;
-    private final YamlConfiguration yaml;
+    private static final Set<String> COLUMNS = Set.of("wins", "kills", "deaths", "games");
 
-    Stats(StarkUHC plugin) {
+    private final StarkUHC plugin;
+    private final Database db;
+
+    Stats(StarkUHC plugin, Database db) {
         this.plugin = plugin;
-        this.file = new File(plugin.getDataFolder(), "stats.yml");
-        this.yaml = YamlConfiguration.loadConfiguration(file);
+        this.db = db;
     }
 
-    void add(Participant p, String key, int amount) {
-        yaml.set(p.id + ".name", p.name);
-        yaml.set(p.id + "." + key, yaml.getInt(p.id + "." + key) + amount);
+    void add(Participant p, String column, int amount) {
+        if (!COLUMNS.contains(column)) {
+            throw new IllegalArgumentException(column);
+        }
+        try {
+            db.update("INSERT INTO stats (uuid, name, " + column + ") VALUES (?, ?, ?) ON CONFLICT(uuid) DO UPDATE SET name = excluded.name, "
+                    + column + " = " + column + " + excluded." + column, p.id.toString(), p.name, amount);
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not save stats of " + p.name, e);
+        }
+    }
+
+    private static Row read(ResultSet r) throws SQLException {
+        return new Row(UUID.fromString(r.getString("uuid")), r.getString("name"), r.getInt("wins"), r.getInt("kills"),
+                r.getInt("deaths"), r.getInt("games"));
     }
 
     Row row(UUID id, String fallbackName) {
-        ConfigurationSection s = yaml.getConfigurationSection(id.toString());
-        if (s == null) {
-            return new Row(id, fallbackName, 0, 0, 0, 0);
+        try {
+            List<Row> rows = db.query("SELECT * FROM stats WHERE uuid = ?", Stats::read, id.toString());
+            if (!rows.isEmpty()) {
+                return rows.get(0);
+            }
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not read stats", e);
         }
-        return new Row(id, s.getString("name", fallbackName), s.getInt("wins"), s.getInt("kills"),
-                s.getInt("deaths"), s.getInt("games"));
+        return new Row(id, fallbackName, 0, 0, 0, 0);
     }
 
     List<Row> top(int limit) {
-        List<Row> rows = new ArrayList<>();
-        for (String key : yaml.getKeys(false)) {
-            rows.add(row(UUID.fromString(key), "?"));
-        }
-        rows.sort(Comparator.comparingInt(Row::wins).thenComparingInt(Row::kills).reversed());
-        return rows.subList(0, Math.min(limit, rows.size()));
-    }
-
-    void save() {
         try {
-            yaml.save(file);
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.SEVERE, "Could not save stats", e);
+            return db.query("SELECT * FROM stats ORDER BY wins DESC, kills DESC LIMIT ?", Stats::read, limit);
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not read stats", e);
+            return List.of();
         }
     }
 }

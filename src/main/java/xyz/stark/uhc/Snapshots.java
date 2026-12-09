@@ -5,14 +5,16 @@ import org.bukkit.GameMode;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.potion.PotionEffect;
 
-import java.io.File;
-import java.io.IOException;
+import java.sql.SQLException;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -22,24 +24,21 @@ import java.util.logging.Level;
  */
 final class Snapshots {
     private final StarkUHC plugin;
-    private final File dir;
+    private final Database db;
+    private final Set<UUID> saved = new HashSet<>();
     /** Players currently being sent home, so the containment check lets them leave. */
-    final java.util.Set<UUID> restoring = new java.util.HashSet<>();
+    final Set<UUID> restoring = new HashSet<>();
 
-    Snapshots(StarkUHC plugin) {
+    Snapshots(StarkUHC plugin, Database db) throws SQLException {
         this.plugin = plugin;
-        this.dir = new File(plugin.getDataFolder(), "snapshots");
-        if (!dir.isDirectory() && !dir.mkdirs()) {
-            plugin.getLogger().severe("Cannot create snapshot folder " + dir);
+        this.db = db;
+        for (String id : db.query("SELECT uuid FROM snapshots", r -> r.getString(1))) {
+            saved.add(UUID.fromString(id));
         }
     }
 
-    private File file(UUID id) {
-        return new File(dir, id + ".yml");
-    }
-
     boolean has(UUID id) {
-        return file(id).isFile();
+        return saved.contains(id);
     }
 
     /** Returns false if the state could not be written; the caller must then leave the player alone. */
@@ -66,9 +65,10 @@ final class Snapshots {
         y.set("saturation", p.getSaturation());
         y.set("effects", List.copyOf(p.getActivePotionEffects()));
         try {
-            y.save(file(p.getUniqueId()));
+            db.update("INSERT INTO snapshots (uuid, data) VALUES (?, ?)", p.getUniqueId().toString(), y.saveToString());
+            saved.add(p.getUniqueId());
             return true;
-        } catch (IOException e) {
+        } catch (SQLException e) {
             plugin.getLogger().log(Level.SEVERE, "Could not save snapshot of " + p.getName(), e);
             return false;
         }
@@ -103,11 +103,19 @@ final class Snapshots {
     }
 
     void restore(Player p) {
-        File f = file(p.getUniqueId());
-        if (!f.isFile() || p.isDead()) {
+        UUID id = p.getUniqueId();
+        if (!has(id) || p.isDead()) {
             return; // dead players are restored after respawn
         }
-        YamlConfiguration y = YamlConfiguration.loadConfiguration(f);
+        YamlConfiguration y = new YamlConfiguration();
+        try {
+            List<String> rows = db.query("SELECT data FROM snapshots WHERE uuid = ?", r -> r.getString(1), id.toString());
+            y.loadFromString(rows.get(0));
+        } catch (SQLException | InvalidConfigurationException | IndexOutOfBoundsException e) {
+            // leave the player and the row untouched rather than wiping them
+            plugin.getLogger().log(Level.SEVERE, "Could not read the saved items of " + p.getName(), e);
+            return;
+        }
         reset(p);
 
         org.bukkit.World world = Bukkit.getWorld(y.getString("world", ""));
@@ -143,8 +151,11 @@ final class Snapshots {
                 }
             }
         }
-        if (!f.delete()) {
-            plugin.getLogger().severe("Could not delete " + f + " (delete it by hand to avoid a repeat restore)");
+        saved.remove(id);
+        try {
+            db.update("DELETE FROM snapshots WHERE uuid = ?", id.toString());
+        } catch (SQLException e) {
+            plugin.getLogger().log(Level.SEVERE, "Could not delete the snapshot of " + p.getName(), e);
         }
     }
 

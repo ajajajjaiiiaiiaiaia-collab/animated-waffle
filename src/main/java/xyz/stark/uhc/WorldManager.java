@@ -1,7 +1,6 @@
 package xyz.stark.uhc;
 
 import org.bukkit.Bukkit;
-import org.bukkit.Difficulty;
 import org.bukkit.GameRules;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
@@ -27,6 +26,7 @@ final class WorldManager {
     private static final String NAME_PATTERN = "uhc_\\d+";
 
     private final StarkUHC plugin;
+    private final Database db;
     private World world;
 
     private int pregenTotal;
@@ -34,8 +34,9 @@ final class WorldManager {
     private int pregenNext;
     private int pregenRun;
 
-    WorldManager(StarkUHC plugin) {
+    WorldManager(StarkUHC plugin, Database db) {
         this.plugin = plugin;
+        this.db = db;
     }
 
     World world() {
@@ -79,7 +80,7 @@ final class WorldManager {
     }
 
     private void configure(World w) {
-        w.setDifficulty(Difficulty.HARD);
+        w.setDifficulty(plugin.settings().difficulty());
         w.setPVP(true);
         w.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, false);
         w.setGameRule(GameRules.KEEP_INVENTORY, false);
@@ -95,8 +96,8 @@ final class WorldManager {
         w.setTime(1000);
         w.getWorldBorder().setCenter(0.5, 0.5);
         w.getWorldBorder().setSize(plugin.settings().get(Settings.Num.BORDER_SIZE));
-        w.getWorldBorder().setDamageBuffer(2);
-        w.getWorldBorder().setDamageAmount(0.5);
+        w.getWorldBorder().setDamageBuffer(plugin.settings().borderDamageBuffer());
+        w.getWorldBorder().setDamageAmount(plugin.settings().borderDamagePerBlock());
     }
 
     /** Loads every chunk inside the border a few at a time so the game itself does not lag. */
@@ -212,15 +213,19 @@ final class WorldManager {
     }
 
     private void remember(World w) {
-        List<String> list = plugin.getConfig().getStringList("internal.worlds");
+        List<String> list = remembered();
         list.add(w.getWorldFolder().getAbsolutePath());
-        plugin.getConfig().set("internal.worlds", list);
-        plugin.saveConfig();
+        db.setValue("worlds", String.join("\n", list));
+    }
+
+    private List<String> remembered() {
+        String saved = db.value("worlds");
+        return saved == null || saved.isEmpty() ? new ArrayList<>() : new ArrayList<>(List.of(saved.split("\n")));
     }
 
     /** Removes event worlds left behind by a crash or restart. */
     void cleanupLeftovers() {
-        for (String path : plugin.getConfig().getStringList("internal.worlds")) {
+        for (String path : remembered()) {
             Path folder = Path.of(path);
             Path name = folder.getFileName();
             if (name != null && Bukkit.getWorld(name.toString()) == null) {
@@ -244,10 +249,9 @@ final class WorldManager {
                     }
                 }
             }
-            List<String> list = plugin.getConfig().getStringList("internal.worlds");
+            List<String> list = remembered();
             list.removeIf(s -> s.endsWith(worldName));
-            plugin.getConfig().set("internal.worlds", list);
-            plugin.saveConfig();
+            db.setValue("worlds", list.isEmpty() ? null : String.join("\n", list));
         } catch (IOException e) {
             plugin.getLogger().log(Level.WARNING, "Could not delete " + folder, e);
         }

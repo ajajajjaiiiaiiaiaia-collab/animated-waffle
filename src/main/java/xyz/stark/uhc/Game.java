@@ -215,9 +215,10 @@ final class Game {
                 + Text.t("[ اضغط للانضمام ]", "[ CLICK TO JOIN ]") + "</green></bold></hover></click>"));
         Bukkit.getOnlinePlayers().forEach(p -> Text.sound(p, "minecraft:block.note_block.bell", 1.2f));
         String scenarios = plugin.settings().scenarios.stream().map(s -> s.title).reduce((a, b) -> a + ", " + b).orElse("Vanilla");
-        plugin.webhook().send(Text.t("🏆 حدث UHC مفتوح الآن", "🏆 A UHC event is open"),
-                Text.t("ادخل السيرفر واكتب `/uhc join`\n**السيناريوهات:** ", "Join the server and type `/uhc join`\n**Scenarios:** ")
-                        + scenarios, 0xFFB52E);
+        Settings set = plugin.settings();
+        plugin.webhook().send(set.discordText("open.title", Text.t("🏆 حدث UHC مفتوح الآن", "🏆 A UHC event is open")),
+                set.discordText("open.description", Text.t("ادخل السيرفر واكتب `/uhc join`\n**السيناريوهات:** {scenarios}",
+                        "Join the server and type `/uhc join`\n**Scenarios:** {scenarios}")).replace("{scenarios}", scenarios), 0xFFB52E);
         return true;
     }
 
@@ -401,8 +402,9 @@ final class Game {
         announce(Text.t("<green><bold>انطلقوا!", "<green><bold>GO!"),
                 Text.t("<gray>القتال بعد " + (pvpAt / 60) + " دقيقة", "<gray>PvP in " + (pvpAt / 60) + " minutes"),
                 "minecraft:entity.ender_dragon.growl");
-        plugin.webhook().send(Text.t("⚔️ بدأ حدث UHC", "⚔️ UHC started"),
-                Text.t("عدد اللاعبين: ", "Players: ") + participants.size(), 0x43D17A);
+        plugin.webhook().send(plugin.settings().discordText("start.title", Text.t("⚔️ بدأ حدث UHC", "⚔️ UHC started")),
+                plugin.settings().discordText("start.description", Text.t("عدد اللاعبين: {players}", "Players: {players}"))
+                        .replace("{players}", String.valueOf(participants.size())), 0x43D17A);
         advance();
     }
 
@@ -656,7 +658,7 @@ final class Game {
             stand.setCustomNameVisible(true);
             stand.setPersistent(false);
         });
-        int[] seconds = {30};
+        int[] seconds = {plugin.settings().timebombSeconds()};
         Bukkit.getScheduler().runTaskTimer(plugin, task -> {
             if (plugin.worlds().world() != w) {
                 task.cancel();
@@ -733,16 +735,13 @@ final class Game {
                     "<white><bold>" + winner.names(), "minecraft:ui.toast.challenge_complete");
         }
         summary();
-        plugin.stats().save();
         return true;
     }
 
     private void summary() {
         List<Participant> top = participants.values().stream().filter(p -> p.kills > 0)
                 .sorted(Comparator.comparingInt((Participant p) -> p.kills).reversed()).limit(3).toList();
-        StringBuilder discord = new StringBuilder();
-        discord.append(Text.t("**الفائز:** ", "**Winner:** ")).append(winner == null ? "—" : winner.names().replace("_", "\\_"));
-        discord.append("\n").append(Text.t("**المدة:** ", "**Duration:** ")).append(Text.clock(elapsed));
+        StringBuilder ranking = new StringBuilder();
         List<String> lines = new ArrayList<>();
         lines.add("<dark_gray><st>                                        </st>");
         lines.add("<gold><bold>" + Text.t("ملخص المباراة", "MATCH SUMMARY") + "</bold>  <gray>" + Text.clock(elapsed));
@@ -753,11 +752,18 @@ final class Game {
         for (int i = 0; i < top.size(); i++) {
             Participant p = top.get(i);
             lines.add(medals[i] + " <white>" + p.name + " <dark_gray>— <red>" + p.kills + " ⚔");
-            discord.append("\n").append(i + 1).append(". ").append(p.name.replace("_", "\\_")).append(" — ").append(p.kills).append(" ⚔");
+            ranking.append("\n").append(i + 1).append(". ").append(p.name.replace("_", "\\_")).append(" — ").append(p.kills).append(" ⚔");
         }
         lines.add("<dark_gray><st>                                        </st>");
         audience().forEach(p -> lines.forEach(l -> p.sendMessage(Text.mm(l))));
-        plugin.webhook().send(Text.t("👑 انتهى حدث UHC", "👑 UHC finished"), discord.toString(), 0xFFD452);
+        String description = plugin.settings()
+                .discordText("finish.description", Text.t("**الفائز:** {winner}\n**المدة:** {duration}{top}",
+                        "**Winner:** {winner}\n**Duration:** {duration}{top}"))
+                .replace("{winner}", winner == null ? "—" : winner.names().replace("_", "\\_"))
+                .replace("{duration}", Text.clock(elapsed))
+                .replace("{top}", ranking.toString());
+        plugin.webhook().send(plugin.settings().discordText("finish.title", Text.t("👑 انتهى حدث UHC", "👑 UHC finished")),
+                description, 0xFFD452);
     }
 
     private void fireworks() {
@@ -789,7 +795,6 @@ final class Game {
                 plugin.snapshots().restore(p);
             }
         }
-        plugin.stats().save();
     }
 
     boolean spectate(Player p) {
@@ -849,7 +854,6 @@ final class Game {
         nextTeam = 1;
         elapsed = 0;
         glowing = false;
-        plugin.stats().save();
         plugin.worlds().discard();
     }
 }

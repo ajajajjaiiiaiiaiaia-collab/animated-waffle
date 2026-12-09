@@ -1,0 +1,29 @@
+# تتفعل أيضا من /uhc panel
+cutclean:
+  enabled: true
+hastey-boys:
+  enabled: true
+timber:
+  enabled: false
+fireless:
+  enabled: false
+no-fall:
+  enabled: false
+blood-diamonds:
+  enabled: false
+diamond-limit:
+  enabled: false
+  limit: 16
+double-ores:
+  enabled: false
+timebomb:
+  enabled: false
+  seconds: 30
+lucky-leaves:
+  enabled: false
+no-clean:
+  enabled: false
+switcheroo:
+  enabled: false
+backpack:
+  enabled: false
