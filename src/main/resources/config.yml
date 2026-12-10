@@ -100,6 +100,23 @@ aimassist:
   commands:             # run at once on a flag, instead of the punish ladder and the AI (needs punish.enabled)
     - "tempban %player% 1d AimAssist"
 
+# NoSlow: vanilla slows you to about a fifth of walking speed while eating, drinking or holding a potion. A client hack walks at normal speed.
+# Checked on the server from real movement, only on solid ground (not ice, water, ladders, vehicles, flying, gliding), never right after knockback or a teleport.
+noslow:
+  enabled: true             # false = the whole check is off
+  punish: false             # false = alert staff only (no VL, no ban); true = counts as a flag and runs "commands" below (needs punish.enabled)
+  include-shield: false     # also check while blocking with a shield
+  grace-ticks: 6            # ticks of item use before judging (lets leftover sprint momentum die out)
+  window-ticks: 10          # speed is averaged over this many ticks
+  min-speed-ratio: 0.6      # share of walking speed that counts as too fast (vanilla is about 0.2, a hack is 1.0 or more)
+  violations: 3             # too-fast windows needed ...
+  violation-window-seconds: 10  # ... inside this time
+  ignore-after-velocity-ticks: 30
+  cooldown-seconds: 10
+  vl: 1.0
+  commands:
+    - "tempban %player% 1d NoSlow"
+
 # Evidence: the last few seconds of every player are kept in memory (per tick: rotation, rotation speed, target,
 # distance, angle error between the crosshair and the target; per attack: distance, angle error, mouse-still ms, CPS ...).
 # When a flag alerts staff, it is saved as plugins/AntiTrigger/evidence/<player>_<time>_<type>.json.

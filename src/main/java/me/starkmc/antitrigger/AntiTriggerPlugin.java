@@ -40,6 +40,10 @@ import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.event.player.PlayerVelocityEvent;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.block.Block;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.RayTraceResult;
 
@@ -163,6 +167,18 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
     private int reachCooldownTicks = 160;
     private double reachVl = 1.5;
     private List<String> reachCommands = new ArrayList<>();
+    private boolean nsEnabled = true;
+    private boolean nsPunish = false;
+    private boolean nsShield = false;
+    private int nsGrace = 6;
+    private int nsWindow = 10;
+    private double nsRatio = 0.6;
+    private int nsViolations = 3;
+    private int nsViolationWindow = 200;
+    private int nsIgnoreTicks = 30;
+    private int nsCooldownTicks = 200;
+    private double nsVl = 1.0;
+    private List<String> nsCommands = new ArrayList<>();
     private boolean cpsEnabled = true;
     private int cpsLimit = 26;
     private int cpsCooldownTicks = 200;
@@ -439,6 +455,18 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         this.reachCooldownTicks = Math.max(1, c.getInt("fast.reach.cooldown-seconds", 8)) * 20;
         this.reachVl = c.getDouble("fast.reach.vl", 1.5);
         this.reachCommands = new ArrayList<>(c.getStringList("fast.reach.commands"));
+        this.nsEnabled = c.getBoolean("noslow.enabled", true);
+        this.nsPunish = c.getBoolean("noslow.punish", false);
+        this.nsShield = c.getBoolean("noslow.include-shield", false);
+        this.nsGrace = Math.max(3, c.getInt("noslow.grace-ticks", 6));
+        this.nsWindow = Math.max(5, c.getInt("noslow.window-ticks", 10));
+        this.nsRatio = Math.max(0.3, Math.min(1.0, c.getDouble("noslow.min-speed-ratio", 0.6)));
+        this.nsViolations = Math.max(2, c.getInt("noslow.violations", 3));
+        this.nsViolationWindow = Math.max(40, c.getInt("noslow.violation-window-seconds", 10) * 20);
+        this.nsIgnoreTicks = Math.max(10, c.getInt("noslow.ignore-after-velocity-ticks", 30));
+        this.nsCooldownTicks = Math.max(1, c.getInt("noslow.cooldown-seconds", 10)) * 20;
+        this.nsVl = c.getDouble("noslow.vl", 1.0);
+        this.nsCommands = new ArrayList<>(c.getStringList("noslow.commands"));
         this.cpsEnabled = c.getBoolean("fast.highcps.enabled", true);
         this.cpsLimit = Math.max(10, c.getInt("fast.highcps.limit", 26));
         this.cpsCooldownTicks = Math.max(1, c.getInt("fast.highcps.cooldown-seconds", 10)) * 20;
@@ -530,6 +558,8 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
 
             Location eye = player.getEyeLocation();
             Location feet = player.getLocation();
+
+            this.noSlowTick(player, state, feet);
 
             if (state.hasPos && (Math.abs(feet.getX() - state.lastPx) > 0.002 || Math.abs(feet.getY() - state.lastPy) > 0.002 || Math.abs(feet.getZ() - state.lastPz) > 0.002))
             {
@@ -1319,6 +1349,124 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
                 this.flagFast(player, state, "highcps", cps + " clicks in one second", this.cpsVl, this.cpsCommands);
             }
         }
+    }
+
+    /** NoSlow: a player who keeps eating or drinking while walking at normal speed (vanilla slows item use to about a fifth). */
+    private void noSlowTick(Player player, PlayerState state, Location feet)
+    {
+        int now = Bukkit.getCurrentTick();
+
+        if (!this.nsEnabled || !state.hasPos || !this.nsUsing(player) || !this.nsClean(player, state, feet, now) || player.getActiveItemUsedTime() < this.nsGrace)
+        {
+            state.nsTicks = 0;
+            state.nsDist = 0.0;
+            return;
+        }
+
+        double dx = feet.getX() - state.lastPx;
+        double dz = feet.getZ() - state.lastPz;
+        state.nsDist += Math.sqrt(dx * dx + dz * dz);
+        state.nsTicks++;
+
+        if (state.nsTicks < this.nsWindow)
+        {
+            return;
+        }
+
+        double perTick = state.nsDist / state.nsTicks;
+        state.nsTicks = 0;
+        state.nsDist = 0.0;
+        org.bukkit.attribute.AttributeInstance attr = player.getAttribute(Attribute.MOVEMENT_SPEED);
+        double value = attr == null ? 0.1 : attr.getValue();
+        double walk = (player.isSprinting() ? value / 1.3 : value) * 2.158;
+
+        if (walk <= 0.0)
+        {
+            return;
+        }
+
+        double ratio = perTick / walk;
+
+        if (ratio < this.nsRatio)
+        {
+            return;
+        }
+
+        if (now - state.nsLastViolationTick > this.nsViolationWindow)
+        {
+            state.nsViolations = 0;
+        }
+
+        state.nsViolations++;
+        state.nsLastViolationTick = now;
+        this.debug(player, "noslow window: " + String.format(Locale.ROOT, "%.2f", ratio) + " of walking speed, violation " + state.nsViolations + "/" + this.nsViolations);
+
+        if (state.nsViolations < this.nsViolations || now - state.nsLastFlagTick < this.nsCooldownTicks)
+        {
+            return;
+        }
+
+        state.nsViolations = 0;
+        state.nsLastFlagTick = now;
+        String detail = "moving at " + Math.round(ratio * 100.0) + "% of walking speed while using " + player.getActiveItem().getType().name().toLowerCase(Locale.ROOT) + " (vanilla about 20%)";
+
+        if (this.nsPunish)
+        {
+            this.flagFast(player, state, "noslow", detail, this.nsVl, this.nsCommands);
+            return;
+        }
+
+        this.writeLog(player.getName() + " noslow (alert only) " + detail + " ping=" + player.getPing());
+        this.alertStaff("&f" + player.getName() + " &7noslow &8| &7" + detail + " &8| &7alert only &8| &7ping &f" + player.getPing() + "ms");
+    }
+
+    private boolean nsUsing(Player player)
+    {
+        if (!player.isHandRaised())
+        {
+            return false;
+        }
+
+        Material held = player.getActiveItem().getType();
+        return held.isEdible() || held == Material.POTION || held == Material.MILK_BUCKET || held == Material.HONEY_BOTTLE || (this.nsShield && held == Material.SHIELD);
+    }
+
+    /** True when nothing but the item use can explain the speed: solid ground, no vehicle, no knockback, no liquid, no ice. */
+    private boolean nsClean(Player player, PlayerState state, Location feet, int now)
+    {
+        if (now < state.nsIgnoreUntil || player.isInsideVehicle() || player.isGliding() || player.isFlying() || player.getAllowFlight() || player.isSwimming() || player.isInWater() || player.isInLava() || player.isClimbing() || player.isRiptiding())
+        {
+            return false;
+        }
+
+        if (Math.abs(feet.getY() - state.lastPy) > 0.05)
+        {
+            return false;
+        }
+
+        Block below = feet.clone().subtract(0.0, 0.1, 0.0).getBlock();
+        Material type = below.getType();
+
+        if (!type.isSolid() || type == Material.ICE || type == Material.PACKED_ICE || type == Material.BLUE_ICE || type == Material.FROSTED_ICE)
+        {
+            return false;
+        }
+
+        return this.skipReason(player) == null;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onNoSlowVelocity(PlayerVelocityEvent event)
+    {
+        this.state(event.getPlayer()).nsIgnoreUntil = Bukkit.getCurrentTick() + this.nsIgnoreTicks;
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onNoSlowTeleport(PlayerTeleportEvent event)
+    {
+        PlayerState st = this.state(event.getPlayer());
+        st.nsIgnoreUntil = Bukkit.getCurrentTick() + this.nsIgnoreTicks;
+        st.hasPos = false;
     }
 
     private void flagFast(Player player, PlayerState state, String type, String detail, double vlAdd, List<String> commands)

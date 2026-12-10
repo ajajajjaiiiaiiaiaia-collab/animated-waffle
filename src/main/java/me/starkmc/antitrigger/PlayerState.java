@@ -78,6 +78,12 @@ final class PlayerState
     long lastBlockAlert;
     int lastMultiTick = -100000;
     int lastReachTick = -100000;
+    int nsTicks;
+    double nsDist;
+    int nsViolations;
+    int nsLastViolationTick = -100000;
+    int nsLastFlagTick = -100000;
+    int nsIgnoreUntil = -1;
     int lastCpsTick = -100000;
     int aiHits;
     long lastAiHitMillis;
