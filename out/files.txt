@@ -1,0 +1,12 @@
+./config.old.yml
+./config.yml
+./data/uhc.db
+./discord.yml
+./display/timer.yml
+./game/border.yml
+./game/rules.yml
+./game/teams.yml
+./game/timeline.yml
+./game/world.yml
+./scenarios.yml
+./stats.yml.migrated

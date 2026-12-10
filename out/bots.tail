@@ -1,0 +1,16 @@
+FAIL old snapshot restored from database 0
+PASS old stats migrated ["UhcA fell from a high place","STARK UHC » Wins 9 Kills 20 Deaths 3 Games 12"]
+CONSOLE> op UhcA
+CONSOLE> give UhcA diamond 5
+CONSOLE> uhc open
+PASS language setting migrated 
+CONSOLE> uhc start
+PASS starter food setting migrated (6) 6
+PASS items saved to database 
+CONSOLE> kill UhcB
+PASS items restored after event 5
+PASS stats updated in database ["STARK UHC » Wins 10 Kills 20 Deaths 3 Games 13"]
+CONSOLE> stop
+KICKED UhcA {"type":"string","value":"Server closed"}
+KICKED UhcB {"type":"string","value":"Server closed"}
+FAILS 1
