@@ -1,7 +1,0 @@
-# توقيت المباراة. تتغير أيضا من /uhc panel
-countdown-seconds: 3
-final-heal-minutes: 7
-pvp-minutes: 9
-border-minutes: 12 # متى يبدأ تقلص البوردر
-shrink-minutes: 3 # مدة التقلص
-glow-minutes: 1 # التوهج بعد انتهاء التقلص (0 = معطل)
