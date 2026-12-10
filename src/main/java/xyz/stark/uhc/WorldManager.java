@@ -1,7 +1,7 @@
 package xyz.stark.uhc;
 
 import org.bukkit.Bukkit;
-import org.bukkit.GameRules;
+import org.bukkit.GameRule;
 import org.bukkit.HeightMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -82,16 +82,16 @@ final class WorldManager {
     private void configure(World w) {
         w.setDifficulty(plugin.settings().difficulty());
         w.setPVP(true);
-        w.setGameRule(GameRules.NATURAL_HEALTH_REGENERATION, false);
-        w.setGameRule(GameRules.KEEP_INVENTORY, false);
-        w.setGameRule(GameRules.SHOW_ADVANCEMENT_MESSAGES, false);
-        w.setGameRule(GameRules.SPAWN_PHANTOMS, false);
-        w.setGameRule(GameRules.SPAWN_PATROLS, false);
-        w.setGameRule(GameRules.SPAWN_WANDERING_TRADERS, false);
-        w.setGameRule(GameRules.IMMEDIATE_RESPAWN, true);
-        w.setGameRule(GameRules.LOCATOR_BAR, false);
-        w.setGameRule(GameRules.ADVANCE_WEATHER, false);
-        w.setGameRule(GameRules.ADVANCE_TIME, !plugin.settings().flag("eternal-day"));
+        w.setGameRule(GameRule.NATURAL_REGENERATION, false);
+        w.setGameRule(GameRule.KEEP_INVENTORY, false);
+        w.setGameRule(GameRule.ANNOUNCE_ADVANCEMENTS, false);
+        w.setGameRule(GameRule.DO_INSOMNIA, false);
+        w.setGameRule(GameRule.DO_PATROL_SPAWNING, false);
+        w.setGameRule(GameRule.DO_TRADER_SPAWNING, false);
+        w.setGameRule(GameRule.DO_IMMEDIATE_RESPAWN, true);
+        w.setGameRule(GameRule.LOCATOR_BAR, false);
+        w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
+        w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, !plugin.settings().flag("eternal-day"));
         w.setStorm(false);
         w.setTime(1000);
         w.getWorldBorder().setCenter(0.5, 0.5);
