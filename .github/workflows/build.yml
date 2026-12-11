@@ -1,7 +1,7 @@
-name: build-starkkits
+name: build-vault
 on:
   push:
-    branches: [starkkits]
+    branches: [vault]
   workflow_dispatch:
 permissions:
   contents: write
@@ -20,5 +20,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete starkkits-latest --yes --cleanup-tag || true
-          gh release create starkkits-latest target/StarkKitsss.jar --title "StarkKits latest" --notes "Auto build" --target "$GITHUB_SHA"
+          gh release delete vault-latest --yes --cleanup-tag || true
+          gh release create vault-latest target/StarkVault.jar --title "StarkVault latest" --notes "Auto build" --target "$GITHUB_SHA"

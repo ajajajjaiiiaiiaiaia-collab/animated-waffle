@@ -1,9 +1,2 @@
-# StarkKits settings
-# Material tier used for the VOTER kit armor/tools: DIAMOND or NETHERITE
-voter-tier: DIAMOND
-# Cooldown of the VOTER kit in hours
-voter-cooldown-hours: 3
-# Cooldown of the MEDIA kit in hours
-media-cooldown-hours: 3
-# Cooldown of the STARK kit in hours
-stark-cooldown-hours: 3
+# Title of the vault window (MiniMessage format)
+title: "<gradient:#ff4f9a:#8a5cff><bold>✦ Personal Vault ✦</bold></gradient>"

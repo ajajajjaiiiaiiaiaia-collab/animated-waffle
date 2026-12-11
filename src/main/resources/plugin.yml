@@ -1,29 +1,14 @@
-name: StarkKits
+name: StarkVault
 version: ${project.version}
-main: xyz.stark.kits.StarkKits
+main: xyz.stark.vault.StarkVault
 api-version: '26.1'
 author: STARK NETWORK
-description: Kits GUI for STARK NETWORK
+description: Personal vault for STARK NETWORK
 commands:
-  kit:
-    description: Open the kits menu
-    usage: /kit [reload|reset <player> <kit>]
+  pv:
+    description: Open your personal vault
+    usage: /pv
 permissions:
-  starkkits.use:
-    description: Open the /kit menu
-    default: true
-  starkkits.kit.voter:
-    description: Claim the VOTER kit (give this to a rank)
-    default: op
-  starkkits.kit.media:
-    description: Claim the MEDIA kit (give this to a rank)
-    default: op
-  starkkits.kit.stark:
-    description: Claim the STARK kit (give this to a rank)
-    default: op
-  starkkits.bypass:
-    description: Ignore kit cooldowns
-    default: op
-  starkkits.admin:
-    description: Reload and reset cooldowns
+  starkvault.use:
+    description: Open your personal vault with /pv
     default: op
