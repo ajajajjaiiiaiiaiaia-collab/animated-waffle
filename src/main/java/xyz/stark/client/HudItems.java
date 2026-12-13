@@ -25,7 +25,14 @@ public final class HudItems {
     public static final HudItem INVENTORY;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
+    public static final HudItem FPS;
+    public static final HudItem PING;
+    public static final HudItem CPS;
+
     static {
+        FPS = textItem("fps", "FPS", 64);
+        PING = textItem("ping", "Ping", 80);
+        CPS = textItem("cps", "CPS", 96);
         add("hotbar", "Hotbar", VanillaHudElements.HOTBAR, (w, h) -> box(w / 2 - 91, h - 22, 182, 22));
         add("health", "Health", VanillaHudElements.HEALTH_BAR, (w, h) -> box(w / 2 - 91, h - 39, 81, 9));
         add("armor", "Armor", VanillaHudElements.ARMOR_BAR, (w, h) -> box(w / 2 - 91, h - 49, 81, 9));
@@ -48,6 +55,17 @@ public final class HudItems {
         INVENTORY = new HudItem("inventory", "Inventory HUD", null,
                 mc -> box(4, 4, 9 * 18 + 2, 3 * 18 + 2));
         ALL.add(INVENTORY);
+    }
+
+    private static HudItem textItem(String key, String name, int y) {
+        HudItem item = new HudItem(key, name, null, null) {
+            @Override
+            public Box base(Minecraft mc) {
+                return new Box(4, y, mc.font.width(TextHud.text(this, mc)) + 8, 13);
+            }
+        };
+        ALL.add(item);
+        return item;
     }
 
     private interface ScreenBox {

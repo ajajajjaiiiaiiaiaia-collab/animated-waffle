@@ -1,5 +1,11 @@
 package xyz.stark.client;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -31,8 +37,9 @@ public final class HudEditorScreen extends Screen {
     private Page page = Page.EDIT;
     private HudItem selected;
     private boolean dragging;
-    private boolean sliding;
+    private Row sliding;
     private int scroll;
+    private int settingsScroll;
 
     public HudEditorScreen() {
         super(Component.literal("Stark Client"));
@@ -42,6 +49,9 @@ public final class HudEditorScreen extends Screen {
     private static void assignIcons() {
         for (HudItem item : HudItems.ALL) {
             item.icon = new ItemStack(switch (item.key) {
+                case "fps" -> Items.CLOCK;
+                case "ping" -> Items.REDSTONE;
+                case "cps" -> Items.STONE_BUTTON;
                 case "hotbar" -> Items.CHEST;
                 case "health" -> Items.GOLDEN_APPLE;
                 case "armor" -> Items.DIAMOND_CHESTPLATE;
@@ -120,36 +130,77 @@ public final class HudEditorScreen extends Screen {
         return Math.max(0, rows * (CARD_H + GAP) - GAP - cardArea().h);
     }
 
-    // Settings page rows.
+    // ---- settings rows ----
+
+    private static final int[] PALETTE = {
+        0xFFFFFF, 0x000000, 0x22C55E, 0x55FFFF, 0x3B82F6, 0xA855F7, 0xEC4899, 0xEF4444, 0xF97316, 0xFACC15
+    };
+
+    private enum Kind { TOGGLE, SLIDER, SWATCHES, BUTTON }
+
+    private record Row(Kind kind, String label, int min, int max, int step, String unit,
+            IntSupplier get, IntConsumer set) {}
+
+    private static Row toggleRow(String label, BooleanSupplier get, Consumer<Boolean> set) {
+        return new Row(Kind.TOGGLE, label, 0, 1, 1, "", () -> get.getAsBoolean() ? 1 : 0, v -> set.accept(v != 0));
+    }
+
+    private static Row slider(String label, int min, int max, int step, String unit, IntSupplier get, IntConsumer set) {
+        return new Row(Kind.SLIDER, label, min, max, step, unit, get, set);
+    }
+
+    private static void colorRows(List<Row> rows, String what, IntSupplier get, IntConsumer set) {
+        rows.add(new Row(Kind.SWATCHES, what + " color", 0, 0, 1, "", get, set));
+        String[] names = {"red", "green", "blue"};
+        for (int i = 0; i < 3; i++) {
+            int shift = 16 - i * 8;
+            rows.add(slider(what + " " + names[i], 0, 255, 1, "",
+                    () -> get.getAsInt() >> shift & 255,
+                    v -> set.accept(get.getAsInt() & ~(255 << shift) | v << shift)));
+        }
+    }
+
+    private List<Row> rows() {
+        HudItem.State s = selected.state;
+        boolean inventory = selected == HudItems.INVENTORY;
+        boolean text = selected == HudItems.FPS || selected == HudItems.PING || selected == HudItems.CPS;
+        List<Row> rows = new ArrayList<>();
+        rows.add(toggleRow("Enabled", () -> !s.hidden, v -> s.hidden = !v));
+        rows.add(slider("Size", 30, 300, 5, "%", () -> Math.round(s.scale * 100), v -> s.scale = v / 100f));
+        rows.add(slider("Position X", -width, width, 1, "", () -> Math.round(s.dx), v -> s.dx = v));
+        rows.add(slider("Position Y", -height, height, 1, "", () -> Math.round(s.dy), v -> s.dy = v));
+        if (text || inventory) {
+            if (text) {
+                colorRows(rows, "Text", () -> s.textColor, v -> s.textColor = v);
+                rows.add(toggleRow("Rainbow", () -> s.rainbow, v -> s.rainbow = v));
+                rows.add(toggleRow("Text shadow", () -> !s.noShadow, v -> s.noShadow = !v));
+                rows.add(toggleRow("Show label", () -> !s.noLabel, v -> s.noLabel = !v));
+            }
+            rows.add(toggleRow("Background", () -> !s.noBackground, v -> s.noBackground = !v));
+            colorRows(rows, "Background", () -> s.bgColor, v -> s.bgColor = v);
+            rows.add(slider("Background opacity", 0, 100, 5, "%", () -> s.bgAlpha, v -> s.bgAlpha = v));
+            rows.add(toggleRow("Border", () -> s.border, v -> s.border = v));
+        }
+        rows.add(new Row(Kind.BUTTON, "Move with mouse", 0, 0, 1, "", () -> 0, v -> page = Page.EDIT));
+        rows.add(new Row(Kind.BUTTON, "Reset", 0, 0, 1, "", () -> 0, v -> selected.state = new HudItem.State()));
+        return rows;
+    }
+
     private Rect row(int i) {
-        Rect p = panel();
-        return new Rect(p.x + 16, p.y + 40 + i * 26, p.w - 32, 22);
+        Rect a = cardArea();
+        return new Rect(a.x + 8, a.y + i * 24 - settingsScroll, a.w - 16, 20);
     }
 
-    private Rect toggle() {
-        Rect r = row(0);
-        return new Rect(r.x + r.w - 50, r.y + 3, 44, 16);
+    private int maxSettingsScroll() {
+        return Math.max(0, rows().size() * 24 - 4 - cardArea().h);
     }
 
-    private Rect slider() {
-        Rect r = row(1);
-        return new Rect(r.x + 90, r.y + 7, r.w - 140, 8);
+    private static Rect sliderBar(Rect r) {
+        return new Rect(r.x + 110, r.y + 6, r.w - 156, 8);
     }
 
-    private Rect stepper(int rowIndex, int which) {
-        Rect r = row(rowIndex);
-        return new Rect(r.x + r.w - (which == 0 ? 50 : 26), r.y + 3, 20, 16);
-    }
-
-    private Rect action(int which) {
-        Rect r = row(4);
-        int w = (r.w - 8) / 2;
-        return new Rect(r.x + which * (w + 8), r.y, w, r.h);
-    }
-
-    private Rect backgroundToggle() {
-        Rect r = row(5);
-        return new Rect(r.x + r.w - 50, r.y + 3, 44, 16);
+    private static Rect swatch(Rect r, int i) {
+        return new Rect(r.x + r.w - (PALETTE.length - i) * 18, r.y + 3, 14, 14);
     }
 
     // ---- drawing ----
@@ -234,17 +285,6 @@ public final class HudEditorScreen extends Screen {
         g.disableScissor();
     }
 
-    private void drawSwitch(GuiGraphics g, Rect r, boolean on) {
-        g.fill(r.x, r.y, r.x + r.w, r.y + r.h, on ? GREEN : 0xFF2A2F2A);
-        g.drawCenteredString(font, on ? "ON" : "OFF", r.x + r.w / 2, r.y + 4, on ? 0xFF000000 : RED);
-    }
-
-    private void drawRow(GuiGraphics g, int i, String label) {
-        Rect r = row(i);
-        g.fill(r.x, r.y, r.x + r.w, r.y + r.h, CARD);
-        g.fill(r.x, r.y, r.x + 2, r.y + r.h, GREEN);
-        g.drawString(font, label, r.x + 8, r.y + 7, WHITE);
-    }
 
     private void drawSettings(GuiGraphics g, int mx, int my) {
         frame(g, "", mx, my);
@@ -252,40 +292,61 @@ public final class HudEditorScreen extends Screen {
         g.renderItem(selected.icon, p.x + 9, p.y + 6);
         g.drawString(font, selected.name, p.x + 30, p.y + 11, GREEN);
 
-        HudItem.State s = selected.state;
-        drawRow(g, 0, "Enabled");
-        drawSwitch(g, toggle(), !s.hidden);
-
-        drawRow(g, 1, "Size");
-        Rect bar = slider();
-        float t = (s.scale - MIN_SCALE) / (MAX_SCALE - MIN_SCALE);
-        int knob = bar.x + Math.round(t * bar.w);
-        g.fill(bar.x, bar.y + 2, bar.x + bar.w, bar.y + 6, 0xFF2A2F2A);
-        g.fill(bar.x, bar.y + 2, knob, bar.y + 6, GREEN);
-        g.fill(knob - 2, bar.y - 2, knob + 3, bar.y + 10, WHITE);
-        g.drawString(font, Math.round(s.scale * 100) + "%", bar.x + bar.w + 10, bar.y, GREEN);
-
-        drawRow(g, 2, "Position X: " + Math.round(s.dx));
-        drawRow(g, 3, "Position Y: " + Math.round(s.dy));
-        for (int r = 2; r <= 3; r++) {
-            button(g, stepper(r, 0), "-", WHITE, mx, my);
-            button(g, stepper(r, 1), "+", WHITE, mx, my);
+        settingsScroll = Math.min(settingsScroll, maxSettingsScroll());
+        Rect a = cardArea();
+        g.enableScissor(a.x, a.y, a.x + a.w, a.y + a.h);
+        List<Row> rows = rows();
+        for (int i = 0; i < rows.size(); i++) {
+            Row row = rows.get(i);
+            Rect r = row(i);
+            if (row.kind() == Kind.BUTTON) {
+                button(g, r, row.label(), row.label().equals("Reset") ? RED : GREEN, mx, my);
+                continue;
+            }
+            g.fill(r.x, r.y, r.x + r.w, r.y + r.h, CARD);
+            g.fill(r.x, r.y, r.x + 2, r.y + r.h, GREEN);
+            g.drawString(font, row.label(), r.x + 8, r.y + 6, WHITE);
+            int value = row.get().getAsInt();
+            switch (row.kind()) {
+                case TOGGLE -> drawSwitch(g, new Rect(r.x + r.w - 50, r.y + 2, 44, 16), value != 0);
+                case SWATCHES -> {
+                    for (int c = 0; c < PALETTE.length; c++) {
+                        Rect sw = swatch(r, c);
+                        g.fill(sw.x, sw.y, sw.x + sw.w, sw.y + sw.h, 0xFF000000 | PALETTE[c]);
+                        outline(g, sw.x, sw.y, sw.w, sw.h, value == PALETTE[c] ? GREEN : 0xFF555555);
+                    }
+                }
+                default -> {
+                    Rect bar = sliderBar(r);
+                    float t = Math.max(0, Math.min(1, (value - row.min()) / (float) (row.max() - row.min())));
+                    int knob = bar.x + Math.round(t * bar.w);
+                    g.fill(bar.x, bar.y + 2, bar.x + bar.w, bar.y + 6, 0xFF2A2F2A);
+                    g.fill(bar.x, bar.y + 2, knob, bar.y + 6, GREEN);
+                    g.fill(knob - 2, bar.y - 1, knob + 3, bar.y + 9, WHITE);
+                    g.drawString(font, value + row.unit(), bar.x + bar.w + 8, r.y + 6, GREEN);
+                }
+            }
         }
-        button(g, action(0), "Move with mouse", GREEN, mx, my);
-        button(g, action(1), "Reset", RED, mx, my);
-        if (selected == HudItems.INVENTORY) {
-            drawRow(g, 5, "Background");
-            drawSwitch(g, backgroundToggle(), !s.noBackground);
-        }
+        g.disableScissor();
+    }
+
+    private void drawSwitch(GuiGraphics g, Rect r, boolean on) {
+        g.fill(r.x, r.y, r.x + r.w, r.y + r.h, on ? GREEN : 0xFF2A2F2A);
+        g.drawCenteredString(font, on ? "ON" : "OFF", r.x + r.w / 2, r.y + 4, on ? 0xFF000000 : RED);
     }
 
     // ---- input ----
 
-    private void setScaleFromMouse(double mx) {
-        Rect bar = slider();
+    private void slide(double mx) {
+        int index = 0;
+        List<Row> rows = rows();
+        while (index < rows.size() && !rows.get(index).label().equals(sliding.label())) index++;
+        if (index == rows.size()) return;
+        Row row = rows.get(index);
+        Rect bar = sliderBar(row(index));
         double t = Math.max(0, Math.min(1, (mx - bar.x) / bar.w));
-        float scale = (float) (MIN_SCALE + t * (MAX_SCALE - MIN_SCALE));
-        selected.state.scale = Math.round(scale * 20) / 20f;
+        int value = row.min() + (int) Math.round(t * (row.max() - row.min()) / row.step()) * row.step();
+        row.set().accept(value);
     }
 
     /** Smallest box under the mouse wins, so tiny elements stay clickable. */
@@ -315,7 +376,10 @@ public final class HudEditorScreen extends Screen {
             }
             selected = itemAt(mx, my);
             if (selected != null) {
-                if (mouse == 1) page = Page.SETTINGS;
+                if (mouse == 1) {
+                    settingsScroll = 0;
+                    page = Page.SETTINGS;
+                }
                 else if (mouse == 0) dragging = true;
             }
             return true;
@@ -335,41 +399,44 @@ public final class HudEditorScreen extends Screen {
                     item.state.hidden = !item.state.hidden;
                 } else {
                     selected = item;
+                    settingsScroll = 0;
                     page = Page.SETTINGS;
                 }
                 break;
             }
             return true;
         }
-        HudItem.State s = selected.state;
-        Rect bar = slider();
-        if (toggle().has(mx, my)) {
-            s.hidden = !s.hidden;
-        } else if (mx >= bar.x - 4 && mx <= bar.x + bar.w + 4 && my >= bar.y - 4 && my <= bar.y + 12) {
-            sliding = true;
-            setScaleFromMouse(mx);
-        } else if (stepper(2, 0).has(mx, my)) {
-            s.dx -= 2;
-        } else if (stepper(2, 1).has(mx, my)) {
-            s.dx += 2;
-        } else if (stepper(3, 0).has(mx, my)) {
-            s.dy -= 2;
-        } else if (stepper(3, 1).has(mx, my)) {
-            s.dy += 2;
-        } else if (action(0).has(mx, my)) {
-            page = Page.EDIT;
-        } else if (action(1).has(mx, my)) {
-            selected.state = new HudItem.State();
-        } else if (selected == HudItems.INVENTORY && backgroundToggle().has(mx, my)) {
-            s.noBackground = !s.noBackground;
+        if (!cardArea().has(mx, my)) return true;
+        List<Row> rows = rows();
+        for (int i = 0; i < rows.size(); i++) {
+            Row row = rows.get(i);
+            Rect r = row(i);
+            if (!r.has(mx, my)) continue;
+            switch (row.kind()) {
+                case TOGGLE -> row.set().accept(row.get().getAsInt() == 0 ? 1 : 0);
+                case BUTTON -> row.set().accept(0);
+                case SWATCHES -> {
+                    for (int c = 0; c < PALETTE.length; c++) {
+                        if (swatch(r, c).has(mx, my)) row.set().accept(PALETTE[c]);
+                    }
+                }
+                case SLIDER -> {
+                    Rect bar = sliderBar(r);
+                    if (mx >= bar.x - 4 && mx <= bar.x + bar.w + 4) {
+                        sliding = row;
+                        slide(mx);
+                    }
+                }
+            }
+            break;
         }
         return true;
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
-        if (sliding && page == Page.SETTINGS) {
-            setScaleFromMouse(event.x());
+        if (sliding != null && page == Page.SETTINGS) {
+            slide(event.x());
             return true;
         }
         if (!dragging || page != Page.EDIT || selected == null) return false;
@@ -381,7 +448,7 @@ public final class HudEditorScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         dragging = false;
-        sliding = false;
+        sliding = null;
         return true;
     }
 
@@ -389,6 +456,10 @@ public final class HudEditorScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         if (page == Page.MENU) {
             scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) (scrollY * 24)));
+            return true;
+        }
+        if (page == Page.SETTINGS) {
+            settingsScroll = Math.max(0, Math.min(maxSettingsScroll(), settingsScroll - (int) (scrollY * 24)));
             return true;
         }
         if (page == Page.EDIT) {
@@ -404,7 +475,7 @@ public final class HudEditorScreen extends Screen {
 
     private void back() {
         dragging = false;
-        sliding = false;
+        sliding = null;
         if (page == Page.SETTINGS) page = Page.MENU;
         else if (page == Page.MENU) page = Page.EDIT;
         else onClose();

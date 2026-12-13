@@ -6,7 +6,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 /** One movable element: where vanilla draws it, plus the user's changes. */
-public final class HudItem {
+public class HudItem {
     public record Box(float x, float y, float w, float h) {
         public boolean contains(double mx, double my) {
             return mx >= x && mx <= x + w && my >= y && my <= y + h;
@@ -18,6 +18,13 @@ public final class HudItem {
         public float scale = 1f;
         public boolean hidden;
         public boolean noBackground;
+        public int textColor = 0xFFFFFF;
+        public int bgColor = 0x000000;
+        public int bgAlpha = 40;
+        public boolean rainbow;
+        public boolean noShadow;
+        public boolean noLabel;
+        public boolean border;
     }
 
     public final String key;

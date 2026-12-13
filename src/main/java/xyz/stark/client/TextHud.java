@@ -1,0 +1,85 @@
+package xyz.stark.client;
+
+import java.util.ArrayDeque;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import org.lwjgl.glfw.GLFW;
+
+/** FPS, ping and CPS boxes, plus the shared color helpers. */
+public final class TextHud {
+    private static final ArrayDeque<Long> LEFT = new ArrayDeque<>();
+    private static final ArrayDeque<Long> RIGHT = new ArrayDeque<>();
+    private static boolean leftDown;
+    private static boolean rightDown;
+
+    /** Runs every frame: a press is counted when a button goes from up to down. */
+    public static void pollClicks() {
+        Minecraft mc = Minecraft.getInstance();
+        long window = mc.getWindow().handle();
+        boolean left = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
+        boolean right = GLFW.glfwGetMouseButton(window, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
+        long now = System.currentTimeMillis();
+        if (mc.screen == null) {
+            if (left && !leftDown) LEFT.add(now);
+            if (right && !rightDown) RIGHT.add(now);
+        }
+        leftDown = left;
+        rightDown = right;
+        expire(LEFT, now);
+        expire(RIGHT, now);
+    }
+
+    private static void expire(ArrayDeque<Long> clicks, long now) {
+        while (!clicks.isEmpty() && now - clicks.peekFirst() > 1000) clicks.pollFirst();
+    }
+
+    public static String text(HudItem item, Minecraft mc) {
+        boolean label = !item.state.noLabel;
+        switch (item.key) {
+            case "fps":
+                return (label ? "FPS: " : "") + mc.getFps();
+            case "ping": {
+                int ping = 0;
+                if (mc.getConnection() != null && mc.player != null) {
+                    PlayerInfo info = mc.getConnection().getPlayerInfo(mc.player.getUUID());
+                    if (info != null) ping = info.getLatency();
+                }
+                return (label ? "Ping: " : "") + ping + "ms";
+            }
+            default:
+                return (label ? "CPS: " : "") + LEFT.size() + " | " + RIGHT.size();
+        }
+    }
+
+    public static int textColor(HudItem.State s) {
+        if (s.rainbow) {
+            float hue = (System.currentTimeMillis() % 4000) / 4000f;
+            return 0xFF000000 | java.awt.Color.HSBtoRGB(hue, 0.8f, 1f);
+        }
+        return 0xFF000000 | s.textColor;
+    }
+
+    /** Background and optional border, shared by the text boxes and the inventory HUD. */
+    public static void box(GuiGraphics g, HudItem.State s, int x, int y, int w, int h) {
+        if (!s.noBackground) g.fill(x, y, x + w, y + h, (s.bgAlpha * 255 / 100) << 24 | s.bgColor);
+        if (s.border) {
+            int c = textColor(s);
+            g.fill(x, y, x + w, y + 1, c);
+            g.fill(x, y + h - 1, x + w, y + h, c);
+            g.fill(x, y, x + 1, y + h, c);
+            g.fill(x + w - 1, y, x + w, y + h, c);
+        }
+    }
+
+    public static void draw(GuiGraphics g, HudItem item) {
+        Minecraft mc = Minecraft.getInstance();
+        HudItem.Box b = item.base(mc);
+        int x = (int) b.x();
+        int y = (int) b.y();
+        box(g, item.state, x, y, (int) b.w(), (int) b.h());
+        g.drawString(mc.font, text(item, mc), x + 4, y + 3, textColor(item.state), !item.state.noShadow);
+    }
+
+    private TextHud() {}
+}

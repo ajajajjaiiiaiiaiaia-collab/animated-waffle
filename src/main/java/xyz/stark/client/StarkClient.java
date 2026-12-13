@@ -36,6 +36,13 @@ public final class StarkClient implements ClientModInitializer {
                     transformed(graphics, item, () -> original.render(graphics, delta)));
         }
 
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("starkclient", "clicks"),
+                (graphics, delta) -> TextHud.pollClicks());
+        for (HudItem item : new HudItem[] {HudItems.FPS, HudItems.PING, HudItems.CPS}) {
+            HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("starkclient", item.key),
+                    (graphics, delta) -> transformed(graphics, item, () -> TextHud.draw(graphics, item)));
+        }
+
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("starkclient", "inventory"),
                 (graphics, delta) -> transformed(graphics, HudItems.INVENTORY, () -> drawInventory(graphics)));
     }
@@ -64,9 +71,7 @@ public final class StarkClient implements ClientModInitializer {
         HudItem.Box b = HudItems.INVENTORY.base(mc);
         int left = (int) b.x();
         int top = (int) b.y();
-        if (!HudItems.INVENTORY.state.noBackground) {
-            graphics.fill(left, top, left + (int) b.w(), top + (int) b.h(), 0x66000000);
-        }
+        TextHud.box(graphics, HudItems.INVENTORY.state, left, top, (int) b.w(), (int) b.h());
         for (int i = 0; i < 27; i++) {
             ItemStack stack = mc.player.getInventory().getItem(i + 9);
             if (stack.isEmpty()) continue;
