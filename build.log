@@ -1,0 +1,90 @@
+
+Welcome to Gradle 9.2.1!
+
+Here are the highlights of this release:
+ - Windows ARM support
+ - Improved publishing APIs
+ - Better guidance for dependency verification failures
+
+For more details see https://docs.gradle.org/9.2.1/release-notes.html
+
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.2.1/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797133573248.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/animated-waffle/animated-waffle/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+A problem occurred configuring root project 'StarkClient'.
+> Could not resolve all artifacts for configuration 'classpath'.
+   > Could not resolve com.google.code.gson:gson:2.10.1.
+     Required by:
+         buildscript of root project 'StarkClient' > fabric-loom:fabric-loom.gradle.plugin:1.14-SNAPSHOT:20251223.202653-9 > net.fabricmc:fabric-loom:1.14.10
+      > Could not resolve com.google.code.gson:gson:2.10.1.
+         > Could not get resource 'https://plugins.gradle.org/m2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/code/gson/gson/2.10.1/gson-2.10.1.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.ow2.asm:asm:9.9.
+     Required by:
+         buildscript of root project 'StarkClient' > fabric-loom:fabric-loom.gradle.plugin:1.14-SNAPSHOT:20251223.202653-9 > net.fabricmc:fabric-loom:1.14.10
+      > Could not resolve org.ow2.asm:asm:9.9.
+         > Could not parse POM https://maven.fabricmc.net/org/ow2/asm/asm/9.9/asm-9.9.pom
+            > Could not resolve org.ow2:ow2:1.5.1.
+               > Could not resolve org.ow2:ow2:1.5.1.
+                  > Could not get resource 'https://plugins.gradle.org/m2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom'.
+                     > Could not GET 'https://repo.maven.apache.org/maven2/org/ow2/ow2/1.5.1/ow2-1.5.1.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve org.ow2.asm:asm:9.9.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/ow2/asm/asm/9.9/asm-9.9.pom'.
+            > Could not HEAD 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.9/asm-9.9.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve org.ow2.asm:asm-analysis:9.9.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/ow2/asm/asm-analysis/9.9/asm-analysis-9.9.pom'.
+            > Could not HEAD 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-analysis/9.9/asm-analysis-9.9.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve org.ow2.asm:asm-commons:9.9.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/ow2/asm/asm-commons/9.9/asm-commons-9.9.pom'.
+            > Could not HEAD 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-commons/9.9/asm-commons-9.9.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve org.ow2.asm:asm-tree:9.9.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/ow2/asm/asm-tree/9.9/asm-tree-9.9.pom'.
+            > Could not HEAD 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-tree/9.9/asm-tree-9.9.pom'. Received status code 429 from server: Too Many Requests
+      > Could not resolve org.ow2.asm:asm-util:9.9.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/ow2/asm/asm-util/9.9/asm-util-9.9.pom'.
+            > Could not HEAD 'https://repo.maven.apache.org/maven2/org/ow2/asm/asm-util/9.9/asm-util-9.9.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.jetbrains.kotlin:kotlin-metadata-jvm:2.2.20.
+     Required by:
+         buildscript of root project 'StarkClient' > fabric-loom:fabric-loom.gradle.plugin:1.14-SNAPSHOT:20251223.202653-9 > net.fabricmc:fabric-loom:1.14.10
+      > Could not resolve org.jetbrains.kotlin:kotlin-metadata-jvm:2.2.20.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.2.20/kotlin-metadata-jvm-2.2.20.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-metadata-jvm/2.2.20/kotlin-metadata-jvm-2.2.20.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve com.google.guava:guava:28.0-jre.
+     Required by:
+         buildscript of root project 'StarkClient' > fabric-loom:fabric-loom.gradle.plugin:1.14-SNAPSHOT:20251223.202653-9 > net.fabricmc:fabric-loom:1.14.10 > net.fabricmc:stitch:0.6.2
+      > Could not resolve com.google.guava:guava:28.0-jre.
+         > Could not get resource 'https://plugins.gradle.org/m2/com/google/guava/guava/28.0-jre/guava-28.0-jre.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/com/google/guava/guava/28.0-jre/guava-28.0-jre.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.cadixdev:at:0.1.0-rc1.
+     Required by:
+         buildscript of root project 'StarkClient' > fabric-loom:fabric-loom.gradle.plugin:1.14-SNAPSHOT:20251223.202653-9 > net.fabricmc:fabric-loom:1.14.10 > net.fabricmc:mercury:0.4.3
+      > Could not resolve org.cadixdev:at:0.1.0-rc1.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/cadixdev/at/0.1.0-rc1/at-0.1.0-rc1.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/cadixdev/at/0.1.0-rc1/at-0.1.0-rc1.pom'. Received status code 429 from server: Too Many Requests
+   > Could not resolve org.cadixdev:lorenz:0.5.7.
+     Required by:
+         buildscript of root project 'StarkClient' > fabric-loom:fabric-loom.gradle.plugin:1.14-SNAPSHOT:20251223.202653-9 > net.fabricmc:fabric-loom:1.14.10 > net.fabricmc:mercury:0.4.3
+      > Could not resolve org.cadixdev:lorenz:0.5.7.
+         > Could not get resource 'https://plugins.gradle.org/m2/org/cadixdev/lorenz/0.5.7/lorenz-0.5.7.pom'.
+            > Could not GET 'https://repo.maven.apache.org/maven2/org/cadixdev/lorenz/0.5.7/lorenz-0.5.7.pom'. Received status code 429 from server: Too Many Requests
+> There are 34 more failures with identical causes.
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to generate a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.2.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 29s
