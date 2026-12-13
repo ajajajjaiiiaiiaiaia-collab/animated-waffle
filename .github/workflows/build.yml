@@ -27,7 +27,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete starkclient-latest --yes --cleanup-tag || true
-          gh release create starkclient-latest build/libs/StarkClient-1.0.0.jar --title "StarkClient 1.21.11" --notes "Auto build" --target "$GITHUB_SHA"
+          gh release create starkclient-latest build/libs/StarkClient-1.1.0.jar --title "StarkClient 1.21.11" --notes "Auto build" --target "$GITHUB_SHA"
       - name: Save error log
         if: failure()
         run: |

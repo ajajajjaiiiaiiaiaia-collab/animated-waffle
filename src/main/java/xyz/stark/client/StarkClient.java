@@ -64,7 +64,9 @@ public final class StarkClient implements ClientModInitializer {
         HudItem.Box b = HudItems.INVENTORY.base(mc);
         int left = (int) b.x();
         int top = (int) b.y();
-        graphics.fill(left, top, left + (int) b.w(), top + (int) b.h(), 0x66000000);
+        if (!HudItems.INVENTORY.state.noBackground) {
+            graphics.fill(left, top, left + (int) b.w(), top + (int) b.h(), 0x66000000);
+        }
         for (int i = 0; i < 27; i++) {
             ItemStack stack = mc.player.getInventory().getItem(i + 9);
             if (stack.isEmpty()) continue;

@@ -3,6 +3,7 @@ package xyz.stark.client;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 /** One movable element: where vanilla draws it, plus the user's changes. */
 public final class HudItem {
@@ -16,6 +17,7 @@ public final class HudItem {
         public float dx, dy;
         public float scale = 1f;
         public boolean hidden;
+        public boolean noBackground;
     }
 
     public final String key;
@@ -23,6 +25,7 @@ public final class HudItem {
     public final Identifier vanillaId;
     private final Function<Minecraft, Box> base;
     public State state = new State();
+    public ItemStack icon = ItemStack.EMPTY;
 
     public HudItem(String key, String name, Identifier vanillaId, Function<Minecraft, Box> base) {
         this.key = key;
