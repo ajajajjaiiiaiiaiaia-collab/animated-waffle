@@ -53,6 +53,7 @@ public final class HudEditorScreen extends Screen {
         for (HudItem item : HudItems.ALL) {
             item.icon = new ItemStack(switch (item.key) {
                 case "zoom" -> Items.SPYGLASS;
+                case "coords" -> Items.COMPASS;
                 case "sprint" -> Items.LEATHER_BOOTS;
                 case "fps" -> Items.CLOCK;
                 case "ping" -> Items.REDSTONE;
@@ -175,7 +176,7 @@ public final class HudEditorScreen extends Screen {
         HudItem.State s = selected.state;
         boolean inventory = selected == HudItems.INVENTORY;
         boolean text = selected == HudItems.FPS || selected == HudItems.PING || selected == HudItems.CPS
-                || selected == HudItems.ZOOM || selected == HudItems.SPRINT;
+                || selected == HudItems.ZOOM || selected == HudItems.SPRINT || selected == HudItems.COORDS;
         List<Row> rows = new ArrayList<>();
         rows.add(toggleRow("Enabled", () -> !s.hidden, v -> s.hidden = !v));
         if (selected == HudItems.ZOOM) {
@@ -194,6 +195,13 @@ public final class HudEditorScreen extends Screen {
             rows.add(toggleRow("Sprinting now", () -> s.sprintOn, v -> s.sprintOn = v));
             rows.add(toggleRow("Show on screen", () -> !s.noIndicator, v -> s.noIndicator = !v));
             rows.add(toggleRow("Show when off", () -> s.sprintShowOff, v -> s.sprintShowOff = v));
+        }
+        if (selected == HudItems.COORDS) {
+            rows.add(toggleRow("One line per value", () -> s.coordsLines, v -> s.coordsLines = v));
+            rows.add(toggleRow("Decimals", () -> s.coordsDecimals, v -> s.coordsDecimals = v));
+            rows.add(toggleRow("Direction", () -> !s.coordsNoDirection, v -> s.coordsNoDirection = !v));
+            rows.add(toggleRow("Biome", () -> s.coordsBiome, v -> s.coordsBiome = v));
+            rows.add(toggleRow("Nether / Overworld", () -> s.coordsNether, v -> s.coordsNether = v));
         }
         rows.add(slider("Size", 30, 300, 5, "%", () -> Math.round(s.scale * 100), v -> s.scale = v / 100f));
         rows.add(slider("Position X", -width, width, 1, "", () -> Math.round(s.dx), v -> s.dx = v));

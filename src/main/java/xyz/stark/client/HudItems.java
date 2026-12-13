@@ -27,6 +27,7 @@ public final class HudItems {
 
     public static final HudItem ZOOM;
     public static final HudItem SPRINT;
+    public static final HudItem COORDS;
     public static final HudItem FPS;
     public static final HudItem PING;
     public static final HudItem CPS;
@@ -34,6 +35,7 @@ public final class HudItems {
     static {
         ZOOM = textItem("zoom", "Zoom", 112);
         SPRINT = textItem("sprint", "Toggle Sprint", 128);
+        COORDS = textItem("coords", "Coordinates", 144);
         FPS = textItem("fps", "FPS", 64);
         PING = textItem("ping", "Ping", 80);
         CPS = textItem("cps", "CPS", 96);
@@ -65,7 +67,10 @@ public final class HudItems {
         HudItem item = new HudItem(key, name, null, null) {
             @Override
             public Box base(Minecraft mc) {
-                return new Box(4, y, mc.font.width(TextHud.text(this, mc)) + 8, 13);
+                String[] lines = TextHud.text(this, mc).split("\n");
+                int widest = 0;
+                for (String line : lines) widest = Math.max(widest, mc.font.width(line));
+                return new Box(4, y, widest + 8, lines.length * 10 + 3);
             }
         };
         ALL.add(item);

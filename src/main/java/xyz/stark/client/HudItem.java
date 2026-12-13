@@ -37,6 +37,12 @@ public class HudItem {
         // Toggle sprint only.
         public boolean sprintOn = true;
         public boolean sprintShowOff;
+        // Coordinates only.
+        public boolean coordsLines = true;
+        public boolean coordsDecimals;
+        public boolean coordsNoDirection;
+        public boolean coordsBiome;
+        public boolean coordsNether;
     }
 
     public final String key;

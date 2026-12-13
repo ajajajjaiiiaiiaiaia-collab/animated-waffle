@@ -1,9 +1,13 @@
 package xyz.stark.client;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.level.Level;
 import org.lwjgl.glfw.GLFW;
 
 /** FPS, ping and CPS boxes, plus the shared color helpers. */
@@ -41,6 +45,8 @@ public final class TextHud {
                 return (label ? "Zoom: " : "") + String.format(java.util.Locale.ROOT, "%.1fx", Zoom.level());
             case "sprint":
                 return (label ? "Sprint: " : "") + (item.state.sprintOn ? "ON" : "OFF");
+            case "coords":
+                return coordinates(item.state, mc);
             case "fps":
                 return (label ? "FPS: " : "") + mc.getFps();
             case "ping": {
@@ -54,6 +60,49 @@ public final class TextHud {
             default:
                 return (label ? "CPS: " : "") + LEFT.size() + " | " + RIGHT.size();
         }
+    }
+
+    private static String coordinates(HudItem.State s, Minecraft mc) {
+        if (mc.player == null || mc.level == null) return "XYZ";
+        boolean label = !s.noLabel;
+        double x = mc.player.getX();
+        double y = mc.player.getY();
+        double z = mc.player.getZ();
+        List<String> parts = new ArrayList<>();
+        if (s.coordsLines) {
+            parts.add((label ? "X: " : "") + number(s, x));
+            parts.add((label ? "Y: " : "") + number(s, y));
+            parts.add((label ? "Z: " : "") + number(s, z));
+        } else {
+            parts.add((label ? "XYZ: " : "") + number(s, x) + " " + number(s, y) + " " + number(s, z));
+        }
+        if (!s.coordsNoDirection) {
+            String direction = switch (mc.player.getDirection()) {
+                case NORTH -> "North (-Z)";
+                case SOUTH -> "South (+Z)";
+                case WEST -> "West (-X)";
+                default -> "East (+X)";
+            };
+            parts.add((label ? "Facing: " : "") + direction);
+        }
+        if (s.coordsBiome) {
+            String biome = mc.level.getBiome(mc.player.blockPosition()).unwrapKey()
+                    .map(key -> key.identifier().getPath().replace('_', ' ')).orElse("?");
+            parts.add((label ? "Biome: " : "") + biome);
+        }
+        if (s.coordsNether) {
+            // One block in the Nether is eight in the Overworld.
+            if (mc.level.dimension() == Level.NETHER) {
+                parts.add("Overworld: " + number(s, x * 8) + " " + number(s, z * 8));
+            } else if (mc.level.dimension() == Level.OVERWORLD) {
+                parts.add("Nether: " + number(s, x / 8) + " " + number(s, z / 8));
+            }
+        }
+        return String.join("\n", parts);
+    }
+
+    private static String number(HudItem.State s, double value) {
+        return s.coordsDecimals ? String.format(Locale.ROOT, "%.1f", value) : Integer.toString((int) Math.floor(value));
     }
 
     public static int textColor(HudItem.State s) {
@@ -82,7 +131,10 @@ public final class TextHud {
         int x = (int) b.x();
         int y = (int) b.y();
         box(g, item.state, x, y, (int) b.w(), (int) b.h());
-        g.drawString(mc.font, text(item, mc), x + 4, y + 3, textColor(item.state), !item.state.noShadow);
+        String[] lines = text(item, mc).split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            g.drawString(mc.font, lines[i], x + 4, y + 3 + i * 10, textColor(item.state), !item.state.noShadow);
+        }
     }
 
     private TextHud() {}

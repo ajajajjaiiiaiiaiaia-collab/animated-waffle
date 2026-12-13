@@ -46,7 +46,7 @@ public final class StarkClient implements ClientModInitializer {
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("starkclient", "clicks"),
                 (graphics, delta) -> TextHud.pollClicks());
-        for (HudItem item : new HudItem[] {HudItems.FPS, HudItems.PING, HudItems.CPS}) {
+        for (HudItem item : new HudItem[] {HudItems.COORDS, HudItems.FPS, HudItems.PING, HudItems.CPS}) {
             HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("starkclient", item.key),
                     (graphics, delta) -> transformed(graphics, item, () -> TextHud.draw(graphics, item)));
         }
