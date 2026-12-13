@@ -37,6 +37,8 @@ public final class TextHud {
     public static String text(HudItem item, Minecraft mc) {
         boolean label = !item.state.noLabel;
         switch (item.key) {
+            case "zoom":
+                return (label ? "Zoom: " : "") + String.format(java.util.Locale.ROOT, "%.1fx", Zoom.level());
             case "fps":
                 return (label ? "FPS: " : "") + mc.getFps();
             case "ping": {

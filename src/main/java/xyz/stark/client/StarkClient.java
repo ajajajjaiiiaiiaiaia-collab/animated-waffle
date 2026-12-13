@@ -23,7 +23,11 @@ public final class StarkClient implements ClientModInitializer {
         editorKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.starkclient.editor", InputConstants.Type.KEYSYM, InputConstants.KEY_RSHIFT, category));
 
+        Zoom.key = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.starkclient.zoom", InputConstants.Type.KEYSYM, InputConstants.KEY_C, category));
+
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            Zoom.tick();
             while (editorKey.consumeClick()) {
                 if (client.screen == null) client.setScreen(new HudEditorScreen());
             }
@@ -42,6 +46,11 @@ public final class StarkClient implements ClientModInitializer {
             HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("starkclient", item.key),
                     (graphics, delta) -> transformed(graphics, item, () -> TextHud.draw(graphics, item)));
         }
+
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("starkclient", "zoom"),
+                (graphics, delta) -> transformed(graphics, HudItems.ZOOM, () -> {
+                    if (!HudItems.ZOOM.state.noIndicator && Zoom.active()) TextHud.draw(graphics, HudItems.ZOOM);
+                }));
 
         HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("starkclient", "inventory"),
                 (graphics, delta) -> transformed(graphics, HudItems.INVENTORY, () -> drawInventory(graphics)));

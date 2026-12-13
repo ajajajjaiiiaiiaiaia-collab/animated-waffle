@@ -25,6 +25,15 @@ public class HudItem {
         public boolean noShadow;
         public boolean noLabel;
         public boolean border;
+        // Zoom only. zoomLevel is in tenths: 40 = 4.0x.
+        public int zoomLevel = 40;
+        public int zoomSpeed = 5;
+        public boolean zoomToggle;
+        public boolean zoomNoSmooth;
+        public boolean zoomNoScroll;
+        public boolean zoomKeepSensitivity;
+        public boolean zoomCinematic;
+        public boolean noIndicator;
     }
 
     public final String key;

@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "xyz.stark.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["GameRendererMixin", "MouseHandlerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

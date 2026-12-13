@@ -1,11 +1,13 @@
 package xyz.stark.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -40,6 +42,7 @@ public final class HudEditorScreen extends Screen {
     private Row sliding;
     private int scroll;
     private int settingsScroll;
+    private boolean capturingKey;
 
     public HudEditorScreen() {
         super(Component.literal("Stark Client"));
@@ -49,6 +52,7 @@ public final class HudEditorScreen extends Screen {
     private static void assignIcons() {
         for (HudItem item : HudItems.ALL) {
             item.icon = new ItemStack(switch (item.key) {
+                case "zoom" -> Items.SPYGLASS;
                 case "fps" -> Items.CLOCK;
                 case "ping" -> Items.REDSTONE;
                 case "cps" -> Items.STONE_BUTTON;
@@ -163,9 +167,23 @@ public final class HudEditorScreen extends Screen {
     private List<Row> rows() {
         HudItem.State s = selected.state;
         boolean inventory = selected == HudItems.INVENTORY;
-        boolean text = selected == HudItems.FPS || selected == HudItems.PING || selected == HudItems.CPS;
+        boolean text = selected == HudItems.FPS || selected == HudItems.PING || selected == HudItems.CPS
+                || selected == HudItems.ZOOM;
         List<Row> rows = new ArrayList<>();
         rows.add(toggleRow("Enabled", () -> !s.hidden, v -> s.hidden = !v));
+        if (selected == HudItems.ZOOM) {
+            String keyName = capturingKey ? "Press a key..."
+                    : "Zoom key: " + Zoom.key.getTranslatedKeyMessage().getString() + " (click to change)";
+            rows.add(new Row(Kind.BUTTON, keyName, 0, 0, 1, "", () -> 0, v -> capturingKey = true));
+            rows.add(slider("Zoom level", 15, 200, 5, "x10", () -> s.zoomLevel, v -> s.zoomLevel = v));
+            rows.add(toggleRow("Scroll to adjust", () -> !s.zoomNoScroll, v -> s.zoomNoScroll = !v));
+            rows.add(toggleRow("Press once (toggle)", () -> s.zoomToggle, v -> s.zoomToggle = v));
+            rows.add(toggleRow("Smooth zoom", () -> !s.zoomNoSmooth, v -> s.zoomNoSmooth = !v));
+            rows.add(slider("Smooth speed", 1, 10, 1, "", () -> s.zoomSpeed, v -> s.zoomSpeed = v));
+            rows.add(toggleRow("Slower mouse", () -> !s.zoomKeepSensitivity, v -> s.zoomKeepSensitivity = !v));
+            rows.add(toggleRow("Cinematic camera", () -> s.zoomCinematic, v -> s.zoomCinematic = v));
+            rows.add(toggleRow("Show zoom number", () -> !s.noIndicator, v -> s.noIndicator = !v));
+        }
         rows.add(slider("Size", 30, 300, 5, "%", () -> Math.round(s.scale * 100), v -> s.scale = v / 100f));
         rows.add(slider("Position X", -width, width, 1, "", () -> Math.round(s.dx), v -> s.dx = v));
         rows.add(slider("Position Y", -height, height, 1, "", () -> Math.round(s.dy), v -> s.dy = v));
@@ -323,7 +341,8 @@ public final class HudEditorScreen extends Screen {
                     g.fill(bar.x, bar.y + 2, bar.x + bar.w, bar.y + 6, 0xFF2A2F2A);
                     g.fill(bar.x, bar.y + 2, knob, bar.y + 6, GREEN);
                     g.fill(knob - 2, bar.y - 1, knob + 3, bar.y + 9, WHITE);
-                    g.drawString(font, value + row.unit(), bar.x + bar.w + 8, r.y + 6, GREEN);
+                    String shown = row.unit().equals("x10") ? value / 10f + "x" : value + row.unit();
+                    g.drawString(font, shown, bar.x + bar.w + 8, r.y + 6, GREEN);
                 }
             }
         }
@@ -474,6 +493,7 @@ public final class HudEditorScreen extends Screen {
     }
 
     private void back() {
+        capturingKey = false;
         dragging = false;
         sliding = null;
         if (page == Page.SETTINGS) page = Page.MENU;
@@ -484,6 +504,16 @@ public final class HudEditorScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
+        if (capturingKey) {
+            // Esc cancels; Right Shift stays reserved for this menu.
+            if (key != 256 && !StarkClient.editorKey.matches(event)) {
+                Zoom.key.setKey(InputConstants.getKey(event));
+                KeyMapping.resetMapping();
+                minecraft.options.save();
+            }
+            capturingKey = false;
+            return true;
+        }
         if (StarkClient.editorKey.matches(event)) {
             onClose();
             return true;
