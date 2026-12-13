@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "starkclient",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "name": "Stark Client",
   "description": "Move, resize and hide every HUD element. Press Right Shift.",
   "environment": "client",

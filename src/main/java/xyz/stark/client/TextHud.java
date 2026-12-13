@@ -39,6 +39,8 @@ public final class TextHud {
         switch (item.key) {
             case "zoom":
                 return (label ? "Zoom: " : "") + String.format(java.util.Locale.ROOT, "%.1fx", Zoom.level());
+            case "sprint":
+                return (label ? "Sprint: " : "") + (item.state.sprintOn ? "ON" : "OFF");
             case "fps":
                 return (label ? "FPS: " : "") + mc.getFps();
             case "ping": {

@@ -34,6 +34,9 @@ public class HudItem {
         public boolean zoomKeepSensitivity;
         public boolean zoomCinematic;
         public boolean noIndicator;
+        // Toggle sprint only.
+        public boolean sprintOn = true;
+        public boolean sprintShowOff;
     }
 
     public final String key;

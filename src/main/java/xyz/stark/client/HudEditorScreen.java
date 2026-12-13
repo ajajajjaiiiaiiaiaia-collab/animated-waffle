@@ -42,7 +42,7 @@ public final class HudEditorScreen extends Screen {
     private Row sliding;
     private int scroll;
     private int settingsScroll;
-    private boolean capturingKey;
+    private KeyMapping capturingKey;
 
     public HudEditorScreen() {
         super(Component.literal("Stark Client"));
@@ -53,6 +53,7 @@ public final class HudEditorScreen extends Screen {
         for (HudItem item : HudItems.ALL) {
             item.icon = new ItemStack(switch (item.key) {
                 case "zoom" -> Items.SPYGLASS;
+                case "sprint" -> Items.LEATHER_BOOTS;
                 case "fps" -> Items.CLOCK;
                 case "ping" -> Items.REDSTONE;
                 case "cps" -> Items.STONE_BUTTON;
@@ -164,17 +165,21 @@ public final class HudEditorScreen extends Screen {
         }
     }
 
+    private Row keyRow(String label, KeyMapping key) {
+        String text = capturingKey == key ? "Press a key..."
+                : label + ": " + key.getTranslatedKeyMessage().getString() + " (click to change)";
+        return new Row(Kind.BUTTON, text, 0, 0, 1, "", () -> 0, v -> capturingKey = key);
+    }
+
     private List<Row> rows() {
         HudItem.State s = selected.state;
         boolean inventory = selected == HudItems.INVENTORY;
         boolean text = selected == HudItems.FPS || selected == HudItems.PING || selected == HudItems.CPS
-                || selected == HudItems.ZOOM;
+                || selected == HudItems.ZOOM || selected == HudItems.SPRINT;
         List<Row> rows = new ArrayList<>();
         rows.add(toggleRow("Enabled", () -> !s.hidden, v -> s.hidden = !v));
         if (selected == HudItems.ZOOM) {
-            String keyName = capturingKey ? "Press a key..."
-                    : "Zoom key: " + Zoom.key.getTranslatedKeyMessage().getString() + " (click to change)";
-            rows.add(new Row(Kind.BUTTON, keyName, 0, 0, 1, "", () -> 0, v -> capturingKey = true));
+            rows.add(keyRow("Zoom key", Zoom.key));
             rows.add(slider("Zoom level", 15, 200, 5, "x10", () -> s.zoomLevel, v -> s.zoomLevel = v));
             rows.add(toggleRow("Scroll to adjust", () -> !s.zoomNoScroll, v -> s.zoomNoScroll = !v));
             rows.add(toggleRow("Press once (toggle)", () -> s.zoomToggle, v -> s.zoomToggle = v));
@@ -183,6 +188,12 @@ public final class HudEditorScreen extends Screen {
             rows.add(toggleRow("Slower mouse", () -> !s.zoomKeepSensitivity, v -> s.zoomKeepSensitivity = !v));
             rows.add(toggleRow("Cinematic camera", () -> s.zoomCinematic, v -> s.zoomCinematic = v));
             rows.add(toggleRow("Show zoom number", () -> !s.noIndicator, v -> s.noIndicator = !v));
+        }
+        if (selected == HudItems.SPRINT) {
+            rows.add(keyRow("Sprint key", Sprint.key));
+            rows.add(toggleRow("Sprinting now", () -> s.sprintOn, v -> s.sprintOn = v));
+            rows.add(toggleRow("Show on screen", () -> !s.noIndicator, v -> s.noIndicator = !v));
+            rows.add(toggleRow("Show when off", () -> s.sprintShowOff, v -> s.sprintShowOff = v));
         }
         rows.add(slider("Size", 30, 300, 5, "%", () -> Math.round(s.scale * 100), v -> s.scale = v / 100f));
         rows.add(slider("Position X", -width, width, 1, "", () -> Math.round(s.dx), v -> s.dx = v));
@@ -493,7 +504,7 @@ public final class HudEditorScreen extends Screen {
     }
 
     private void back() {
-        capturingKey = false;
+        capturingKey = null;
         dragging = false;
         sliding = null;
         if (page == Page.SETTINGS) page = Page.MENU;
@@ -504,14 +515,14 @@ public final class HudEditorScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         int key = event.key();
-        if (capturingKey) {
+        if (capturingKey != null) {
             // Esc cancels; Right Shift stays reserved for this menu.
             if (key != 256 && !StarkClient.editorKey.matches(event)) {
-                Zoom.key.setKey(InputConstants.getKey(event));
+                capturingKey.setKey(InputConstants.getKey(event));
                 KeyMapping.resetMapping();
                 minecraft.options.save();
             }
-            capturingKey = false;
+            capturingKey = null;
             return true;
         }
         if (StarkClient.editorKey.matches(event)) {

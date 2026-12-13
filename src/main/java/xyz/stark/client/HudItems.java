@@ -26,12 +26,14 @@ public final class HudItems {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 
     public static final HudItem ZOOM;
+    public static final HudItem SPRINT;
     public static final HudItem FPS;
     public static final HudItem PING;
     public static final HudItem CPS;
 
     static {
         ZOOM = textItem("zoom", "Zoom", 112);
+        SPRINT = textItem("sprint", "Toggle Sprint", 128);
         FPS = textItem("fps", "FPS", 64);
         PING = textItem("ping", "Ping", 80);
         CPS = textItem("cps", "CPS", 96);
