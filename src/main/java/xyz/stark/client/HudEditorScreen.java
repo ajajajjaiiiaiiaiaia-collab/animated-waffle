@@ -22,7 +22,7 @@ public final class HudEditorScreen extends Screen {
     private static final int WHITE = 0xFFFFFFFF;
     private static final int GRAY = 0xFF8A948A;
     private static final int RED = 0xFFEF4444;
-    private static final int CARD_W = 76;
+    private static final int CARD_W = 84;
     private static final int CARD_H = 64;
     private static final int GAP = 6;
     private static final float MIN_SCALE = 0.3f;
@@ -88,7 +88,7 @@ public final class HudEditorScreen extends Screen {
     }
 
     private Rect panel() {
-        int w = Math.min(width - 20, 430);
+        int w = Math.min(width - 20, 466);
         int h = Math.min(height - 20, 270);
         return new Rect((width - w) / 2, (height - h) / 2, w, h);
     }
@@ -226,7 +226,7 @@ public final class HudEditorScreen extends Screen {
             g.renderItem(item.icon, 0, 0);
             g.pose().popMatrix();
 
-            String name = font.plainSubstrByWidth(item.name, c.w - 6);
+            String name = font.plainSubstrByWidth(item.name, c.w - 4);
             g.drawCenteredString(font, name, c.x + c.w / 2, c.y + 33, on ? WHITE : GRAY);
             g.fill(c.x + 4, c.y + c.h - 17, c.x + c.w - 4, c.y + c.h - 4, on ? GREEN : 0xFF2A2F2A);
             g.drawCenteredString(font, on ? "ON" : "OFF", c.x + c.w / 2, c.y + c.h - 14, on ? 0xFF000000 : RED);
