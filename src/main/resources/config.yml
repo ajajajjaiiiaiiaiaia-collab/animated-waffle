@@ -36,6 +36,7 @@ violations:
   decay-per-minute: 0.0   # optional slow decay on top of the reset (0 = off)
 
 punish:
+  require-ai: true        # true = no automatic ban unless the AI review is reachable and says cheating (never bans on errors, quota or a missing key)
   enabled: false          # false = alerts and logs only, nobody is punished automatically
   # Each action runs ONCE when a player's VL reaches its "vl" (and again after the VL has been reset).
   # Placeholders: %player%  %vl%   Commands run as console, without the leading slash.
@@ -121,6 +122,7 @@ noslow:
 # distance, angle error between the crosshair and the target; per attack: distance, angle error, mouse-still ms, CPS ...).
 # When a flag alerts staff, it is saved as plugins/AntiTrigger/evidence/<player>_<time>_<type>.json.
 prevent:
+  counts-as-flag: false     # false = impossible hits are only cancelled and shown to the AI; true = they also add VL and count as a detector (can ban legit players)
   enabled: true             # impossible hits are cancelled (the target takes no damage); detection and VL still count them
   max-ping: 250             # players above this are not touched
   reach:
@@ -193,7 +195,7 @@ corroboration:
   repeat-flags: 4            # or the same detector firing this many times ...
   repeat-window-seconds: 600 # ... inside this window
   cooldown-seconds: 60
-  ban-if-ai-fails: true      # when the AI cannot be reached (keys exhausted, timeout), two agreeing detectors are enough to ban
+  ban-if-ai-fails: false     # when the AI cannot be reached (keys exhausted, timeout), two agreeing detectors are enough to ban
   commands:                  # needs punish.enabled
     - "tempban %player% 1d Cheating"
 evidence:

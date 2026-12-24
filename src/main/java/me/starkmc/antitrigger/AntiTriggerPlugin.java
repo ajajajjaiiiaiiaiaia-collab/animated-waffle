@@ -167,6 +167,8 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
     private int reachCooldownTicks = 160;
     private double reachVl = 1.5;
     private List<String> reachCommands = new ArrayList<>();
+    private boolean punishRequireAi = true;
+    private boolean pCountsAsFlag = false;
     private boolean nsEnabled = true;
     private boolean nsPunish = false;
     private boolean nsShield = false;
@@ -455,6 +457,8 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         this.reachCooldownTicks = Math.max(1, c.getInt("fast.reach.cooldown-seconds", 8)) * 20;
         this.reachVl = c.getDouble("fast.reach.vl", 1.5);
         this.reachCommands = new ArrayList<>(c.getStringList("fast.reach.commands"));
+        this.punishRequireAi = c.getBoolean("punish.require-ai", true);
+        this.pCountsAsFlag = c.getBoolean("prevent.counts-as-flag", false);
         this.nsEnabled = c.getBoolean("noslow.enabled", true);
         this.nsPunish = c.getBoolean("noslow.punish", false);
         this.nsShield = c.getBoolean("noslow.include-shield", false);
@@ -473,7 +477,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         this.cpsVl = c.getDouble("fast.highcps.vl", 1.0);
         this.cpsCommands = new ArrayList<>(c.getStringList("fast.highcps.commands"));
         this.corrEnabled = c.getBoolean("corroboration.enabled", true);
-        this.corrBanOnAiFail = c.getBoolean("corroboration.ban-if-ai-fails", true);
+        this.corrBanOnAiFail = c.getBoolean("corroboration.ban-if-ai-fails", false);
         this.corrWindowMs = Math.max(30, c.getInt("corroboration.window-seconds", 180)) * 1000L;
         this.corrTypes = Math.max(2, c.getInt("corroboration.distinct-types", 2));
         this.corrRepeat = Math.max(2, c.getInt("corroboration.repeat-flags", 4));
@@ -824,7 +828,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
             return;
         }
 
-        if (rule != null && !"elytralock".equals(rule) && (!"triggerlock".equals(rule) || this.pTrigFlag) && (!"hitbox".equals(rule) || this.pHitFlag || hitBurst))
+        if (this.pCountsAsFlag && rule != null && !"elytralock".equals(rule) && (!"triggerlock".equals(rule) || this.pTrigFlag) && (!"hitbox".equals(rule) || this.pHitFlag || hitBurst))
         {
             Integer lastRule = state.lastRuleTick.get(rule);
 
@@ -1469,6 +1473,29 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         st.hasPos = false;
     }
 
+    /**
+     * Every automatic ban goes through here first. With an AI key the AI decides (one "cheating" verdict from a corroborated
+     * or detector case is needed); without one, punish.require-ai (default true) means nobody is banned automatically.
+     * Returns true when the ban was handed to the AI or skipped, false when the caller may ban.
+     */
+    private boolean holdForAi(Player player, PlayerState state, String why)
+    {
+        if (this.forceScreen(player, state, why))
+        {
+            this.alertStaff("&e" + player.getName() + " &7" + why + " &8| &7AI is checking before any ban");
+            return true;
+        }
+
+        if (this.punishRequireAi)
+        {
+            this.writeLog(player.getName() + " ban skipped, AI review unavailable (punish.require-ai): " + why);
+            this.alertStaff("&e" + player.getName() + " &7" + why + " &8| &7no ban: AI review is unavailable (punish.require-ai)");
+            return true;
+        }
+
+        return false;
+    }
+
     private void flagFast(Player player, PlayerState state, String type, String detail, double vlAdd, List<String> commands)
     {
         state.refreshVl(this.decayPerMinute, this.resetAfterMillis);
@@ -1488,7 +1515,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
 
         if (!commands.isEmpty())
         {
-            if (this.forceScreen(player, state, type + ": " + detail))
+            if (this.holdForAi(player, state, type + ": " + detail))
             {
                 return;
             }
@@ -1678,6 +1705,13 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
                     continue;
                 }
 
+                if (this.punishRequireAi)
+                {
+                    this.writeLog(player.getName() + " VL action skipped, AI review unavailable (punish.require-ai): " + action.vl());
+                    this.alertStaff("&e" + player.getName() + " &7reached VL &f" + vlText + " &8| &7no ban: AI review is unavailable (punish.require-ai)");
+                    continue;
+                }
+
                 this.history.ban(player.getUniqueId(), player.getName());
                 this.executeAction(player.getName(), action, vlText);
             }
@@ -1801,9 +1835,8 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
 
         state.lastCorroborateMillis = ms;
         state.flagTimes.clear();
-        if (!aiConfirmed && this.forceScreen(player, state, "corroboration: " + why + " (" + type + ")"))
+        if (!aiConfirmed && this.holdForAi(player, state, "corroboration: " + why + " (" + type + ")"))
         {
-            this.alertStaff("&e" + name + " &7corroborated: &f" + why + " &8(" + type + ") &7- AI is checking before any ban");
             return;
         }
 
@@ -2097,6 +2130,11 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
 
         if (this.punishEnabled && !this.aimCommands.isEmpty())
         {
+            if (this.holdForAi(player, state, "aimassist: pull=" + pullText + " cv=" + cvText))
+            {
+                return;
+            }
+
             this.alertStaff("&cAimAssist punished: &f" + player.getName());
             this.history.ban(player.getUniqueId(), player.getName());
 
@@ -2377,6 +2415,11 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
 
         if (this.punishEnabled && !this.elytraCommands.isEmpty())
         {
+            if (this.holdForAi(player, state, "elytratarget: rockets=" + boosts + " lock=" + lock))
+            {
+                return;
+            }
+
             this.alertStaff("&cElytraTarget punished: &f" + player.getName());
             this.history.ban(player.getUniqueId(), player.getName());
 
@@ -2639,7 +2682,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
 
         if (verdict.error() != null)
         {
-            if (force && this.corrBanOnAiFail && this.punishEnabled && !this.corrCommands.isEmpty())
+            if (force && this.corrBanOnAiFail && !this.punishRequireAi && this.punishEnabled && !this.corrCommands.isEmpty())
             {
                 this.alertStaff("&e" + name + " &7AI unavailable (" + verdict.error() + "), corroborated evidence is enough: banning");
                 this.history.ban(state.uuid, name);
