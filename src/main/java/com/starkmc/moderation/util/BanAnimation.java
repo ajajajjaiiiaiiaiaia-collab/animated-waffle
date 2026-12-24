@@ -64,7 +64,8 @@ public final class BanAnimation {
       }
 
       int beamTicks = Math.max(10, cfg.getInt("ban-animation.beam-ticks", 30));
-      int fallTicks = Math.max(6, cfg.getInt("ban-animation.fall-ticks", 14));
+      boolean useHammer = cfg.getBoolean("ban-animation.hammer", false);
+      int fallTicks = useHammer ? Math.max(6, cfg.getInt("ban-animation.fall-ticks", 14)) : 0;
       int titleTicks = Math.max(20, cfg.getInt("ban-animation.title-ticks", 60));
       double height = Math.max(4.0, cfg.getDouble("ban-animation.hammer-height", 9.0));
       float hammerScale = (float) cfg.getDouble("ban-animation.hammer-scale", 4.0);
@@ -99,7 +100,7 @@ public final class BanAnimation {
          ));
          e.setInterpolationDuration(2);
       });
-      ItemDisplay hammer = world.spawn(target.getLocation().add(0, height, 0), ItemDisplay.class, e -> {
+      ItemDisplay hammer = !useHammer ? null : world.spawn(target.getLocation().add(0, height, 0), ItemDisplay.class, e -> {
          e.setItemStack(new ItemStack(Material.MACE));
          e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
          e.setBillboard(Display.Billboard.CENTER);
@@ -116,13 +117,19 @@ public final class BanAnimation {
       });
       DISPLAYS.add(beam);
       DISPLAYS.add(core);
-      DISPLAYS.add(hammer);
+      if (hammer != null) {
+         DISPLAYS.add(hammer);
+      }
       if (!everyone) {
          target.showEntity(plugin, beam);
          target.showEntity(plugin, core);
-         target.showEntity(plugin, hammer);
+         if (hammer != null) {
+            target.showEntity(plugin, hammer);
+         }
       }
-      hammer.setInterpolationDelay(0);
+      if (hammer != null) {
+         hammer.setInterpolationDelay(0);
+      }
 
       new BukkitRunnable() {
          int tick = 0;
@@ -130,10 +137,12 @@ public final class BanAnimation {
          private void clear() {
             beam.remove();
             core.remove();
-            hammer.remove();
+            if (hammer != null) {
+               hammer.remove();
+               DISPLAYS.remove(hammer);
+            }
             DISPLAYS.remove(beam);
             DISPLAYS.remove(core);
-            DISPLAYS.remove(hammer);
          }
 
          @Override
@@ -167,7 +176,7 @@ public final class BanAnimation {
                }
             }
 
-            if (tick >= beamTicks && tick < impactAt) {
+            if (hammer != null && tick >= beamTicks && tick < impactAt) {
                double f = (double) (tick - beamTicks) / fallTicks;
                double eased = f * f;
                double y = height - (height - 1.6) * eased;
@@ -178,8 +187,12 @@ public final class BanAnimation {
             }
 
             if (tick == impactAt) {
-               hammer.teleport(base.clone().add(0, 1.6, 0));
-               target.playSound(base, "item.mace.smash_ground_heavy", SoundCategory.MASTER, 1.5f, 0.8f);
+               if (hammer != null) {
+                  hammer.teleport(base.clone().add(0, 1.6, 0));
+                  target.playSound(base, "item.mace.smash_ground_heavy", SoundCategory.MASTER, 1.5f, 0.8f);
+               } else {
+                  target.playSound(base, "entity.lightning_bolt.impact", SoundCategory.MASTER, 1.5f, 0.8f);
+               }
                target.playSound(base, "entity.generic.explode", SoundCategory.MASTER, 1.0f, 1.0f);
                target.spawnParticle(Particle.EXPLOSION, eyeLoc, 1, 0, 0, 0, 0);
                target.spawnParticle(
@@ -191,7 +204,7 @@ public final class BanAnimation {
                target.spawnParticle(Particle.CRIT, eyeLoc, 40, 0.5, 0.6, 0.5, 0.4);
 
                Component main = MM.deserialize(cfg.getString("ban-animation.title", "<red><bold>BANNED"));
-               Component sub = MM.deserialize(cfg.getString("ban-animation.subtitle", "<gray>The hammer has spoken."));
+               Component sub = MM.deserialize(cfg.getString("ban-animation.subtitle", "<gray>You have been banned."));
                Title.Times times = Title.Times.times(
                   Duration.ofMillis(100), Duration.ofMillis(Math.max(500, (titleTicks - 6) * 50L)), Duration.ofMillis(300)
                );
@@ -200,7 +213,7 @@ public final class BanAnimation {
                target.sendActionBar(MM.deserialize(bar.replace("<admin>", MM.escapeTags(adminName))));
             }
 
-            if (tick == impactAt + 6) {
+            if (hammer != null && tick == impactAt + 6) {
                hammer.remove();
                DISPLAYS.remove(hammer);
             }
