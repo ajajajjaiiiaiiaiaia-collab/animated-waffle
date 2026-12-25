@@ -42,6 +42,11 @@ commands:
     permission: starkmod.mute
     usage: /unmute <player>
     aliases: [sunmute]
+  wipe:
+    description: Clear a player's inventory, ender chest and /pv vault
+    permission: starkmod.wipe
+    usage: /wipe <player>
+    aliases: [swipe]
   freeze:
     description: Freeze a player
     permission: starkmod.freeze
@@ -88,6 +93,9 @@ commands:
     usage: /starkmod reload
 
 permissions:
+  starkmod.wipe:
+    description: Wipe a player's inventory, ender chest and vault
+    default: op
   starkmod.admin:
     description: Reload the plugin
     default: op

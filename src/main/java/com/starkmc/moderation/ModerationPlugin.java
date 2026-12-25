@@ -49,6 +49,9 @@ public class ModerationPlugin extends JavaPlugin {
       }
 
       this.registerCmd("allts", this.alltsCommand, this.alltsCommand);
+      com.starkmc.moderation.commands.WipeCommand wipeCommand = new com.starkmc.moderation.commands.WipeCommand(this);
+      this.registerCmd("wipe", wipeCommand, wipeCommand);
+      this.getServer().getPluginManager().registerEvents(wipeCommand, this);
       this.vanishCommand = new com.starkmc.moderation.commands.VanishCommand(this);
       this.registerCmd("vanish", this.vanishCommand, this.vanishCommand);
       this.getServer().getPluginManager().registerEvents(new PunishmentListener(this, this.dataManager), this);

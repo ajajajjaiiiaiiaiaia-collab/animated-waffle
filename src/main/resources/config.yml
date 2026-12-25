@@ -247,6 +247,11 @@ ban-animation:
   title-name: "<red><bold><admin>"
   title-sub: "<red><italic>Watching you, watch yourself"
 
+# ===== /wipe <player> =====
+wipe:
+  starkvault: true
+  extra-commands: []
+
 # ===== طرد الشبكة =====
 # المبند / البلاك ليست يتطرد من الشبكة كاملة (من البروكسي) بدل ما يرجع للهوب.
 network:
