@@ -250,6 +250,7 @@ ban-animation:
 # ===== /wipe <player> =====
 wipe:
   starkvault: true
+  variableenderchests: true
   extra-commands: []
 
 # ===== طرد الشبكة =====

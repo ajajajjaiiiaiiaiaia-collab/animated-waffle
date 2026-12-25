@@ -33,6 +33,7 @@ public class WipeCommand implements CommandExecutor, TabCompleter, Listener {
       this.pendingFile = new File(plugin.getDataFolder(), "pending-wipes.yml");
       var cfg = plugin.getConfig();
       cfg.addDefault("wipe.starkvault", true);
+      cfg.addDefault("wipe.variableenderchests", true);
       cfg.addDefault("wipe.extra-commands", new ArrayList<String>());
       cfg.addDefault("wipe.messages.usage", "<red>Usage: /wipe <player>");
       cfg.addDefault("wipe.messages.no-permission", "<red>You don't have permission.");
@@ -98,6 +99,10 @@ public class WipeCommand implements CommandExecutor, TabCompleter, Listener {
    private void runExternal(String name) {
       if (this.plugin.getConfig().getBoolean("wipe.starkvault", true) && Bukkit.getPluginManager().isPluginEnabled("StarkVault")) {
          Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "pvwipe " + name);
+      }
+
+      if (this.plugin.getConfig().getBoolean("wipe.variableenderchests", true) && Bukkit.getCommandMap().getCommand("clearechest") != null) {
+         Bukkit.dispatchCommand(Bukkit.getConsoleSender(), "clearechest " + name);
       }
 
       for (String cmd : this.plugin.getConfig().getStringList("wipe.extra-commands")) {
