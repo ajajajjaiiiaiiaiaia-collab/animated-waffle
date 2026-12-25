@@ -48,6 +48,12 @@ final class VaultStorage {
         Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     }
 
+    /** Removes the vault file of a player. Missing files are fine. */
+    void delete(UUID owner) throws IOException {
+        Files.deleteIfExists(file(owner));
+        Files.deleteIfExists(folder.resolve(owner + ".tmp"));
+    }
+
     private Path file(UUID owner) {
         return folder.resolve(owner + ".dat");
     }

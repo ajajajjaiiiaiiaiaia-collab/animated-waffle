@@ -8,7 +8,14 @@ commands:
   pv:
     description: Open your personal vault
     usage: /pv
+  pvwipe:
+    description: Empty the vault of a player
+    usage: /pvwipe <player>
+    permission: starkvault.admin
 permissions:
   starkvault.use:
     description: Open your personal vault with /pv
+    default: op
+  starkvault.admin:
+    description: Empty the vault of any player with /pvwipe
     default: op

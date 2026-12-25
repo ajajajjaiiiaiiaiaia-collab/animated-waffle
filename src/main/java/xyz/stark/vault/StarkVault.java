@@ -3,9 +3,11 @@ package xyz.stark.vault;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import org.bukkit.OfflinePlayer;
 import org.bukkit.Sound;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -18,6 +20,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -26,6 +29,7 @@ import java.util.logging.Level;
 public final class StarkVault extends JavaPlugin implements Listener {
 
     private static final String PERMISSION = "starkvault.use";
+    private static final String ADMIN_PERMISSION = "starkvault.admin";
 
     /** The only copy of every loaded vault. Touched on the main thread only. */
     private final Map<UUID, VaultHolder> vaults = new HashMap<>();
@@ -70,6 +74,9 @@ public final class StarkVault extends JavaPlugin implements Listener {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equalsIgnoreCase("pvwipe")) {
+            return wipeCommand(sender, args);
+        }
         if (!(sender instanceof Player player)) {
             sender.sendMessage(Component.text("Only players can use this command.", NamedTextColor.RED));
             return true;
@@ -80,6 +87,60 @@ public final class StarkVault extends JavaPlugin implements Listener {
         }
         open(player);
         return true;
+    }
+
+    /** /pvwipe <player>: empties the vault, also for a player who is offline. */
+    private boolean wipeCommand(CommandSender sender, String[] args) {
+        if (!sender.hasPermission(ADMIN_PERMISSION)) {
+            sender.sendMessage(Component.text("You don't have permission.", NamedTextColor.RED));
+            return true;
+        }
+        if (args.length < 1) {
+            sender.sendMessage(Component.text("Usage: /pvwipe <player>", NamedTextColor.RED));
+            return true;
+        }
+        Player online = getServer().getPlayerExact(args[0]);
+        UUID owner;
+        String name;
+        if (online != null) {
+            owner = online.getUniqueId();
+            name = online.getName();
+        } else {
+            OfflinePlayer offline = getServer().getOfflinePlayer(args[0]);
+            if (!offline.hasPlayedBefore()) {
+                sender.sendMessage(Component.text("That player has never joined this server.", NamedTextColor.RED));
+                return true;
+            }
+            owner = offline.getUniqueId();
+            name = offline.getName() == null ? args[0] : offline.getName();
+        }
+        if (wipe(owner)) {
+            getLogger().info(sender.getName() + " wiped the vault of " + name);
+            sender.sendMessage(Component.text("Vault of " + name + " was emptied.", NamedTextColor.GREEN));
+        } else {
+            sender.sendMessage(Component.text("Could not delete the vault file of " + name + ". See the console.",
+                    NamedTextColor.RED));
+        }
+        return true;
+    }
+
+    /** Empties the live vault (if loaded), closes it for everyone looking at it and deletes the file. */
+    private boolean wipe(UUID owner) {
+        VaultHolder holder = vaults.remove(owner);
+        if (holder != null) {
+            holder.getInventory().clear();
+            holder.dirty = false;
+            for (HumanEntity viewer : new ArrayList<>(holder.getInventory().getViewers())) {
+                viewer.closeInventory();
+            }
+        }
+        try {
+            storage.delete(owner);
+            return true;
+        } catch (IOException e) {
+            getLogger().log(Level.SEVERE, "Could not delete the vault of " + owner, e);
+            return false;
+        }
     }
 
     private void open(Player player) {
