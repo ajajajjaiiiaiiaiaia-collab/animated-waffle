@@ -168,7 +168,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
     private double reachVl = 1.5;
     private List<String> reachCommands = new ArrayList<>();
     private boolean punishRequireAi = true;
-    private boolean aiAdminOnly = true;
+    private boolean aiToPlayers = false;
     private boolean containEnabled = true;
     private int containTicks = 1200;
     private boolean pCountsAsFlag = false;
@@ -461,7 +461,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         this.reachVl = c.getDouble("fast.reach.vl", 1.5);
         this.reachCommands = new ArrayList<>(c.getStringList("fast.reach.commands"));
         this.punishRequireAi = c.getBoolean("punish.require-ai", true);
-        this.aiAdminOnly = c.getBoolean("alerts.ai-admin-only", true);
+        this.aiToPlayers = c.getBoolean("alerts.show-ai-to-players", false);
         this.containEnabled = c.getBoolean("containment.enabled", true);
         this.containTicks = Math.max(5, c.getInt("containment.seconds", 60)) * 20;
         this.pCountsAsFlag = c.getBoolean("prevent.counts-as-flag", false);
@@ -1764,22 +1764,19 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         return key;
     }
 
-    /** AI answers, AI problems and "no ban" notices: only players with antitrigger.admin (and the console). */
+    /** Everything about the AI (answers, errors, "no ban" notices): console and log only; players see it only if alerts.show-ai-to-players is true. */
     private void alertAdmin(String legacyLine)
     {
-        if (!this.aiAdminOnly)
-        {
-            this.alertStaff(legacyLine);
-            return;
-        }
-
         Component message = this.legacy.deserialize(this.prefix + legacyLine);
 
-        for (Player staff : Bukkit.getOnlinePlayers())
+        if (this.aiToPlayers)
         {
-            if (staff.hasPermission("antitrigger.admin") && !this.alertsOff.contains(staff.getUniqueId()))
+            for (Player staff : Bukkit.getOnlinePlayers())
             {
-                staff.sendMessage(message);
+                if (staff.hasPermission("antitrigger.admin") && !this.alertsOff.contains(staff.getUniqueId()))
+                {
+                    staff.sendMessage(message);
+                }
             }
         }
 

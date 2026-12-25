@@ -35,9 +35,10 @@ violations:
   reset-after-seconds: 300  # VL goes back to 0 after this many seconds without a new flag (0 = never)
   decay-per-minute: 0.0   # optional slow decay on top of the reset (0 = off)
 
-# Who sees what: detection alerts go to antitrigger.alerts. Everything about the AI (its answers, errors, "no ban" notices) goes only to antitrigger.admin.
+# Everything about the AI (its answers, errors, "AI is checking", "no ban: AI unavailable") is hidden from players, admins included.
+# It goes to the console and the log only. Normal detection alerts still go to antitrigger.alerts. true = also show the AI lines to antitrigger.admin.
 alerts:
-  ai-admin-only: true
+  show-ai-to-players: false
 # A suspect whose ban is on hold (AI checking, or no AI available) has every hit cancelled for this long, so a cheater cannot keep killing while staff decide.
 containment:
   enabled: true
