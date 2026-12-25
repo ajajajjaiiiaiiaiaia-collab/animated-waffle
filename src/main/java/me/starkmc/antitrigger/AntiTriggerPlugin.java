@@ -168,6 +168,9 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
     private double reachVl = 1.5;
     private List<String> reachCommands = new ArrayList<>();
     private boolean punishRequireAi = true;
+    private boolean aiAdminOnly = true;
+    private boolean containEnabled = true;
+    private int containTicks = 1200;
     private boolean pCountsAsFlag = false;
     private boolean nsEnabled = true;
     private boolean nsPunish = false;
@@ -458,6 +461,9 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         this.reachVl = c.getDouble("fast.reach.vl", 1.5);
         this.reachCommands = new ArrayList<>(c.getStringList("fast.reach.commands"));
         this.punishRequireAi = c.getBoolean("punish.require-ai", true);
+        this.aiAdminOnly = c.getBoolean("alerts.ai-admin-only", true);
+        this.containEnabled = c.getBoolean("containment.enabled", true);
+        this.containTicks = Math.max(5, c.getInt("containment.seconds", 60)) * 20;
         this.pCountsAsFlag = c.getBoolean("prevent.counts-as-flag", false);
         this.nsEnabled = c.getBoolean("noslow.enabled", true);
         this.nsPunish = c.getBoolean("noslow.punish", false);
@@ -697,6 +703,12 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
             reason = "reach " + String.format(Locale.ROOT, "%.2f", dist);
         }
 
+        if (reason == null && this.containEnabled && now < state.containUntil)
+        {
+            reason = "suspect on hold: hits are cancelled while the review is pending";
+            rule = "containment";
+        }
+
         if (reason == null && this.pMultiEnabled)
         {
             java.util.Set<UUID> others = new java.util.HashSet<>();
@@ -828,7 +840,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
             return;
         }
 
-        if (this.pCountsAsFlag && rule != null && !"elytralock".equals(rule) && (!"triggerlock".equals(rule) || this.pTrigFlag) && (!"hitbox".equals(rule) || this.pHitFlag || hitBurst))
+        if (this.pCountsAsFlag && rule != null && !"elytralock".equals(rule) && !"containment".equals(rule) && (!"triggerlock".equals(rule) || this.pTrigFlag) && (!"hitbox".equals(rule) || this.pHitFlag || hitBurst))
         {
             Integer lastRule = state.lastRuleTick.get(rule);
 
@@ -1478,18 +1490,29 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
      * or detector case is needed); without one, punish.require-ai (default true) means nobody is banned automatically.
      * Returns true when the ban was handed to the AI or skipped, false when the caller may ban.
      */
+    /** A suspect whose ban is on hold cannot hurt anyone meanwhile: their hits are cancelled for a while. */
+    private void contain(PlayerState state)
+    {
+        if (this.containEnabled)
+        {
+            state.containUntil = Bukkit.getCurrentTick() + this.containTicks;
+        }
+    }
+
     private boolean holdForAi(Player player, PlayerState state, String why)
     {
         if (this.forceScreen(player, state, why))
         {
-            this.alertStaff("&e" + player.getName() + " &7" + why + " &8| &7AI is checking before any ban");
+            this.contain(state);
+            this.alertAdmin("&e" + player.getName() + " &7" + why + " &8| &7AI is checking before any ban");
             return true;
         }
 
         if (this.punishRequireAi)
         {
+            this.contain(state);
             this.writeLog(player.getName() + " ban skipped, AI review unavailable (punish.require-ai): " + why);
-            this.alertStaff("&e" + player.getName() + " &7" + why + " &8| &7no ban: AI review is unavailable (punish.require-ai)");
+            this.alertAdmin("&e" + player.getName() + " &7" + why + " &8| &7no ban: AI review is unavailable (punish.require-ai)");
             return true;
         }
 
@@ -1708,7 +1731,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
                 if (this.punishRequireAi)
                 {
                     this.writeLog(player.getName() + " VL action skipped, AI review unavailable (punish.require-ai): " + action.vl());
-                    this.alertStaff("&e" + player.getName() + " &7reached VL &f" + vlText + " &8| &7no ban: AI review is unavailable (punish.require-ai)");
+                    this.alertAdmin("&e" + player.getName() + " &7reached VL &f" + vlText + " &8| &7no ban: AI review is unavailable (punish.require-ai)");
                     continue;
                 }
 
@@ -1739,6 +1762,28 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         }
 
         return key;
+    }
+
+    /** AI answers, AI problems and "no ban" notices: only players with antitrigger.admin (and the console). */
+    private void alertAdmin(String legacyLine)
+    {
+        if (!this.aiAdminOnly)
+        {
+            this.alertStaff(legacyLine);
+            return;
+        }
+
+        Component message = this.legacy.deserialize(this.prefix + legacyLine);
+
+        for (Player staff : Bukkit.getOnlinePlayers())
+        {
+            if (staff.hasPermission("antitrigger.admin") && !this.alertsOff.contains(staff.getUniqueId()))
+            {
+                staff.sendMessage(message);
+            }
+        }
+
+        Bukkit.getConsoleSender().sendMessage(message);
     }
 
     private void alertStaff(String legacyLine)
@@ -2684,7 +2729,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         {
             if (force && this.corrBanOnAiFail && !this.punishRequireAi && this.punishEnabled && !this.corrCommands.isEmpty())
             {
-                this.alertStaff("&e" + name + " &7AI unavailable (" + verdict.error() + "), corroborated evidence is enough: banning");
+                this.alertAdmin("&e" + name + " &7AI unavailable (" + verdict.error() + "), corroborated evidence is enough: banning");
                 this.history.ban(state.uuid, name);
 
                 for (String command : this.corrCommands)
@@ -2742,7 +2787,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
 
         if (!force && state.aiHits < this.primaryConfirmations)
         {
-            this.alertStaff("&eAI suspects (" + state.aiHits + "/" + this.primaryConfirmations + "), checking again soon: " + summary);
+            this.alertAdmin("&eAI suspects (" + state.aiHits + "/" + this.primaryConfirmations + "), checking again soon: " + summary);
             this.corroborate(Bukkit.getPlayerExact(name), state, "ai-suspect", true);
             state.lastScreenMillis = ms - this.primaryCooldownMs + this.primaryGapMs;
             return;
@@ -2755,7 +2800,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
             this.saveEvidence(online, state, "ai-ban", reasons);
         }
 
-        this.alertStaff("&aAI banned: " + summary);
+        this.alertAdmin("&aAI banned: " + summary);
         this.history.ban(state.uuid, name);
         state.aiHits = 0;
 
@@ -2985,7 +3030,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         Evidence.AttackRec lastAttack = state.attackLog.peekLast();
         String victim = lastAttack == null ? null : lastAttack.victim();
         String evidence = this.buildEvidence(player, state, "punish-review", "action at VL " + action.vl(), victim).toString();
-        this.alertStaff("&7AI is reviewing &f" + name + " &7before the action at VL " + action.vl() + "...");
+        this.alertAdmin("&7AI is reviewing &f" + name + " &7before the action at VL " + action.vl() + "...");
 
         Bukkit.getScheduler().runTaskAsynchronously(this, () ->
         {
@@ -3002,14 +3047,14 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
 
         if (verdict.error() != null)
         {
-            if (this.reviewPunishOnFailure)
+            if (this.reviewPunishOnFailure && !this.punishRequireAi)
             {
-                this.alertStaff("&eAI review of &f" + name + " &efailed (" + verdict.error() + "), running the action anyway");
+                this.alertAdmin("&eAI review of &f" + name + " &efailed (" + verdict.error() + "), running the action anyway");
                 this.executeAction(name, action, vlText);
             }
             else
             {
-                this.alertStaff("&eAI review of &f" + name + " &efailed (" + verdict.error() + "), no action taken");
+                this.alertAdmin("&eAI review of &f" + name + " &efailed (" + verdict.error() + "), no action taken");
                 state.firedActions.remove(index);
             }
 
@@ -3021,13 +3066,13 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
 
         if ("cheating".equalsIgnoreCase(verdict.verdict()) && verdict.confidence() >= this.reviewMinConfidence)
         {
-            this.alertStaff("&aAI confirmed: " + summary);
+            this.alertAdmin("&aAI confirmed: " + summary);
             this.history.ban(state.uuid, name);
             this.executeAction(name, action, vlText);
         }
         else
         {
-            this.alertStaff("&eAI did not confirm, no action: " + summary);
+            this.alertAdmin("&eAI did not confirm, no action: " + summary);
             state.firedActions.remove(index);
         }
     }

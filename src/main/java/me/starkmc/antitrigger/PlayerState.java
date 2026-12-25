@@ -79,6 +79,7 @@ final class PlayerState
     int lastMultiTick = -100000;
     int lastReachTick = -100000;
     int nsTicks;
+    int containUntil = -1;
     double nsDist;
     int nsViolations;
     int nsLastViolationTick = -100000;
