@@ -126,6 +126,32 @@ noslow:
   commands:
     - "tempban %player% 1d NoSlow"
 
+# Movement checks. A flag only adds VL and counts as a detector; a ban still needs the AI (punish.require-ai).
+# They never judge: flying, gliding, vehicles, water, ladders, cobwebs, ice, bad ping or TPS, 1.5 s after a knockback, a teleport or an explosion.
+movement:
+  speed:
+    enabled: true
+    window-ticks: 20        # average speed over this many ticks
+    margin: 1.25            # allowed share above the fastest possible sprint-jump speed (bigger = fewer false flags)
+    violations: 2           # too-fast windows needed ...
+    violation-window-seconds: 10  # ... inside this time
+    vl: 1.0
+    cooldown-seconds: 10
+  fly:
+    enabled: true
+    hover-ticks: 10         # ticks hanging in the air without falling
+    rise-ticks: 26          # ticks of rising without a jump boost (a jump lasts about 12)
+    vl: 1.5
+    cooldown-seconds: 10
+  antikb:
+    enabled: true
+    check-ticks: 4          # movement is measured this long after a hit
+    min-velocity: 0.2       # weaker knockback is ignored
+    max-moved-ratio: 0.15   # moving less than this share of the expected knockback counts as "cancelled"
+    zero-of-last: 6         # judged over the last N knockbacks ...
+    zero-needed: 5          # ... of which this many must be cancelled
+    vl: 1.5
+    cooldown-seconds: 20
 # Evidence: the last few seconds of every player are kept in memory (per tick: rotation, rotation speed, target,
 # distance, angle error between the crosshair and the target; per attack: distance, angle error, mouse-still ms, CPS ...).
 # When a flag alerts staff, it is saved as plugins/AntiTrigger/evidence/<player>_<time>_<type>.json.

@@ -169,6 +169,26 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
     private List<String> reachCommands = new ArrayList<>();
     private boolean punishRequireAi = true;
     private boolean aiToPlayers = false;
+    private boolean spdEnabled = true;
+    private int spdWindow = 20;
+    private double spdMargin = 1.25;
+    private int spdViolations = 2;
+    private int spdViolationTicks = 200;
+    private double spdVl = 1.0;
+    private int spdCooldown = 200;
+    private boolean flyEnabled = true;
+    private int flyHover = 10;
+    private int flyRise = 26;
+    private double flyVl = 1.5;
+    private int flyCooldown = 200;
+    private boolean kbEnabled = true;
+    private int kbTicks = 4;
+    private double kbMinVel = 0.2;
+    private double kbRatio = 0.15;
+    private int kbOf = 6;
+    private int kbNeed = 5;
+    private double kbVl = 1.5;
+    private int kbCooldown = 400;
     private boolean containEnabled = true;
     private int containTicks = 1200;
     private boolean pCountsAsFlag = false;
@@ -462,6 +482,26 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         this.reachCommands = new ArrayList<>(c.getStringList("fast.reach.commands"));
         this.punishRequireAi = c.getBoolean("punish.require-ai", true);
         this.aiToPlayers = c.getBoolean("alerts.show-ai-to-players", false);
+        this.spdEnabled = c.getBoolean("movement.speed.enabled", true);
+        this.spdWindow = Math.max(10, c.getInt("movement.speed.window-ticks", 20));
+        this.spdMargin = Math.max(1.05, c.getDouble("movement.speed.margin", 1.25));
+        this.spdViolations = Math.max(1, c.getInt("movement.speed.violations", 2));
+        this.spdViolationTicks = Math.max(40, c.getInt("movement.speed.violation-window-seconds", 10) * 20);
+        this.spdVl = c.getDouble("movement.speed.vl", 1.0);
+        this.spdCooldown = Math.max(1, c.getInt("movement.speed.cooldown-seconds", 10)) * 20;
+        this.flyEnabled = c.getBoolean("movement.fly.enabled", true);
+        this.flyHover = Math.max(6, c.getInt("movement.fly.hover-ticks", 10));
+        this.flyRise = Math.max(14, c.getInt("movement.fly.rise-ticks", 26));
+        this.flyVl = c.getDouble("movement.fly.vl", 1.5);
+        this.flyCooldown = Math.max(1, c.getInt("movement.fly.cooldown-seconds", 10)) * 20;
+        this.kbEnabled = c.getBoolean("movement.antikb.enabled", true);
+        this.kbTicks = Math.max(3, c.getInt("movement.antikb.check-ticks", 4));
+        this.kbMinVel = Math.max(0.1, c.getDouble("movement.antikb.min-velocity", 0.2));
+        this.kbRatio = Math.max(0.02, Math.min(0.5, c.getDouble("movement.antikb.max-moved-ratio", 0.15)));
+        this.kbOf = Math.max(3, c.getInt("movement.antikb.zero-of-last", 6));
+        this.kbNeed = Math.max(2, Math.min(this.kbOf, c.getInt("movement.antikb.zero-needed", 5)));
+        this.kbVl = c.getDouble("movement.antikb.vl", 1.5);
+        this.kbCooldown = Math.max(1, c.getInt("movement.antikb.cooldown-seconds", 20)) * 20;
         this.containEnabled = c.getBoolean("containment.enabled", true);
         this.containTicks = Math.max(5, c.getInt("containment.seconds", 60)) * 20;
         this.pCountsAsFlag = c.getBoolean("prevent.counts-as-flag", false);
@@ -570,6 +610,7 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
             Location feet = player.getLocation();
 
             this.noSlowTick(player, state, feet);
+            this.moveChecks(player, state, feet);
 
             if (state.hasPos && (Math.abs(feet.getX() - state.lastPx) > 0.002 || Math.abs(feet.getY() - state.lastPy) > 0.002 || Math.abs(feet.getZ() - state.lastPz) > 0.002))
             {
@@ -1367,6 +1408,283 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         }
     }
 
+    // ===== movement checks: speed, fly, antikb. Their flags go through the VL ladder, so a ban still needs the AI. =====
+
+    private boolean mvBaseClean(Player player, PlayerState state, int now)
+    {
+        if (now < state.nsIgnoreUntil || player.isInsideVehicle() || player.isGliding() || player.isFlying() || player.getAllowFlight() || player.isSwimming() || player.isInWater() || player.isInLava() || player.isClimbing() || player.isRiptiding())
+        {
+            return false;
+        }
+
+        return this.skipReason(player) == null;
+    }
+
+    private static boolean mvSpecial(Material m)
+    {
+        return m == Material.WATER || m == Material.LAVA || m == Material.COBWEB || m == Material.HONEY_BLOCK || m == Material.POWDER_SNOW || m == Material.SCAFFOLDING || m == Material.BUBBLE_COLUMN || m == Material.SWEET_BERRY_BUSH || m == Material.SLIME_BLOCK || org.bukkit.Tag.CLIMBABLE.isTagged(m);
+    }
+
+    private static boolean mvIce(Material m)
+    {
+        return m == Material.ICE || m == Material.PACKED_ICE || m == Material.BLUE_ICE || m == Material.FROSTED_ICE;
+    }
+
+    private boolean mvSpecialNear(Location feet)
+    {
+        org.bukkit.World world = feet.getWorld();
+
+        for (double oy : new double[] {-0.1, 0.0, 1.0})
+        {
+            if (mvSpecial(world.getBlockAt(feet.getBlockX(), (int)Math.floor(feet.getY() + oy), feet.getBlockZ()).getType()))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean mvGrounded(Location feet)
+    {
+        org.bukkit.World world = feet.getWorld();
+
+        for (double ox : new double[] {-0.3, 0.0, 0.3})
+        {
+            for (double oz : new double[] {-0.3, 0.0, 0.3})
+            {
+                for (double oy : new double[] {-0.2, -0.6})
+                {
+                    if (!world.getBlockAt((int)Math.floor(feet.getX() + ox), (int)Math.floor(feet.getY() + oy), (int)Math.floor(feet.getZ() + oz)).isPassable())
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private boolean mvStandsOnEntity(Player player)
+    {
+        for (org.bukkit.entity.Entity e : player.getNearbyEntities(1.6, 1.6, 1.6))
+        {
+            if (e instanceof org.bukkit.entity.Vehicle || e instanceof org.bukkit.entity.Shulker)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void moveChecks(Player player, PlayerState state, Location feet)
+    {
+        int now = Bukkit.getCurrentTick();
+        long ms = System.currentTimeMillis();
+
+        if (Math.abs(feet.getYaw() - state.mvYaw) > 0.001F || Math.abs(feet.getPitch() - state.mvPitch) > 0.001F)
+        {
+            state.mvAliveMs = ms;
+        }
+
+        state.mvYaw = feet.getYaw();
+        state.mvPitch = feet.getPitch();
+
+        if (!state.hasPos)
+        {
+            state.spdTicks = 0;
+            state.spdDist = 0.0;
+            state.hoverTicks = 0;
+            state.riseTicks = 0;
+            return;
+        }
+
+        double dx = feet.getX() - state.lastPx;
+        double dy = feet.getY() - state.lastPy;
+        double dz = feet.getZ() - state.lastPz;
+
+        if (Math.abs(dx) > 0.002 || Math.abs(dy) > 0.002 || Math.abs(dz) > 0.002)
+        {
+            state.mvAliveMs = ms;
+        }
+
+        this.kbTick(player, state, feet, now);
+
+        if (!this.mvBaseClean(player, state, now) || this.mvSpecialNear(feet))
+        {
+            state.spdTicks = 0;
+            state.spdDist = 0.0;
+            state.hoverTicks = 0;
+            state.riseTicks = 0;
+            return;
+        }
+
+        if (this.spdEnabled)
+        {
+            org.bukkit.Material below = feet.getWorld().getBlockAt(feet.getBlockX(), (int)Math.floor(feet.getY() - 0.1), feet.getBlockZ()).getType();
+
+            if (mvIce(below))
+            {
+                state.spdTicks = 0;
+                state.spdDist = 0.0;
+            }
+            else
+            {
+                state.spdDist += Math.sqrt(dx * dx + dz * dz);
+                state.spdTicks++;
+
+                if (state.spdTicks >= this.spdWindow)
+                {
+                    double avg = state.spdDist / state.spdTicks;
+                    state.spdTicks = 0;
+                    state.spdDist = 0.0;
+                    org.bukkit.attribute.AttributeInstance attr = player.getAttribute(Attribute.MOVEMENT_SPEED);
+                    double value = attr == null ? 0.1 : attr.getValue();
+                    double plain = player.isSprinting() ? value / 1.3 : value;
+                    double limit = plain * 1.3 * 2.158 * 1.27 * this.spdMargin;
+
+                    if (avg > limit)
+                    {
+                        if (now - state.spdLastViolation > this.spdViolationTicks)
+                        {
+                            state.spdViolations = 0;
+                        }
+
+                        state.spdViolations++;
+                        state.spdLastViolation = now;
+
+                        if (state.spdViolations >= this.spdViolations && now - state.spdLastFlag >= this.spdCooldown)
+                        {
+                            state.spdViolations = 0;
+                            state.spdLastFlag = now;
+                            this.flagFast(player, state, "speed", String.format(Locale.ROOT, "moved %.2f blocks/tick over %d ticks, the most possible is %.2f (%.1f blocks/s)", avg, this.spdWindow, limit, avg * 20.0), this.spdVl, new ArrayList<>());
+                        }
+                    }
+                }
+            }
+        }
+
+        if (this.flyEnabled)
+        {
+            boolean air = !this.mvGrounded(feet);
+            boolean boosted = player.hasPotionEffect(org.bukkit.potion.PotionEffectType.LEVITATION) || player.hasPotionEffect(org.bukkit.potion.PotionEffectType.SLOW_FALLING);
+
+            if (!air || boosted)
+            {
+                state.hoverTicks = 0;
+                state.riseTicks = 0;
+            }
+            else
+            {
+                state.hoverTicks = Math.abs(dy) < 0.01 ? state.hoverTicks + 1 : 0;
+                state.riseTicks = dy > 0.0 && !player.hasPotionEffect(org.bukkit.potion.PotionEffectType.JUMP_BOOST) ? state.riseTicks + 1 : 0;
+
+                boolean hover = state.hoverTicks >= this.flyHover;
+                boolean rise = state.riseTicks >= this.flyRise;
+
+                if ((hover || rise) && ms - state.mvAliveMs < 250L && now - state.flyLastFlag >= this.flyCooldown && !this.mvStandsOnEntity(player))
+                {
+                    state.flyLastFlag = now;
+                    String what = hover ? "hovering in the air for " + state.hoverTicks + " ticks" : "rising for " + state.riseTicks + " ticks without a jump boost";
+                    state.hoverTicks = 0;
+                    state.riseTicks = 0;
+                    this.flagFast(player, state, "fly", what, this.flyVl, new ArrayList<>());
+                }
+            }
+        }
+    }
+
+    /** A hit sends the victim flying. A player who barely moves after several hits in a row is cancelling the knockback. */
+    private void kbStart(Player player, PlayerState state, org.bukkit.util.Vector velocity, int now)
+    {
+        if (!this.kbEnabled || state.kbStart >= 0 || player.getNoDamageTicks() < 15 || player.isBlocking() || !this.mvBaseClean(player, state, now))
+        {
+            return;
+        }
+
+        double mag = Math.sqrt(velocity.getX() * velocity.getX() + velocity.getZ() * velocity.getZ());
+        org.bukkit.attribute.AttributeInstance resist = player.getAttribute(Attribute.KNOCKBACK_RESISTANCE);
+
+        if (mag < this.kbMinVel || (resist != null && resist.getValue() >= 0.8))
+        {
+            return;
+        }
+
+        Location at = player.getLocation();
+
+        if (this.mvSpecialNear(at))
+        {
+            return;
+        }
+
+        double dirX = velocity.getX() / mag;
+        double dirZ = velocity.getZ() / mag;
+        org.bukkit.World world = at.getWorld();
+
+        for (double oy : new double[] {0.0, 1.0})
+        {
+            if (!world.getBlockAt((int)Math.floor(at.getX() + dirX * 0.8), (int)Math.floor(at.getY() + oy), (int)Math.floor(at.getZ() + dirZ * 0.8)).isPassable())
+            {
+                return; // a wall behind the victim: nothing to move into
+            }
+        }
+
+        state.kbStart = now;
+        state.kbX = at.getX();
+        state.kbZ = at.getZ();
+        state.kbDirX = dirX;
+        state.kbDirZ = dirZ;
+        state.kbMag = mag;
+    }
+
+    private void kbTick(Player player, PlayerState state, Location feet, int now)
+    {
+        if (state.kbStart < 0 || now - state.kbStart < this.kbTicks)
+        {
+            return;
+        }
+
+        state.kbStart = -1;
+
+        if (this.mvSpecialNear(feet) || player.isInsideVehicle() || player.isGliding() || player.isDead())
+        {
+            return;
+        }
+
+        double moved = (feet.getX() - state.kbX) * state.kbDirX + (feet.getZ() - state.kbZ) * state.kbDirZ;
+        boolean ignored = moved < this.kbRatio * state.kbMag * 1.5;
+        state.kbHist.addLast(ignored);
+
+        while (state.kbHist.size() > this.kbOf)
+        {
+            state.kbHist.pollFirst();
+        }
+
+        if (state.kbHist.size() < this.kbOf)
+        {
+            return;
+        }
+
+        int zero = 0;
+
+        for (boolean b : state.kbHist)
+        {
+            if (b)
+            {
+                zero++;
+            }
+        }
+
+        if (zero >= this.kbNeed && now - state.kbLastFlag >= this.kbCooldown)
+        {
+            state.kbLastFlag = now;
+            state.kbHist.clear();
+            this.flagFast(player, state, "antikb", "barely moved after " + zero + " of the last " + this.kbOf + " knockbacks (needs at least " + String.format(Locale.ROOT, "%.2f", this.kbRatio * state.kbMag * 1.5) + " blocks)", this.kbVl, new ArrayList<>());
+        }
+    }
+
     /** NoSlow: a player who keeps eating or drinking while walking at normal speed (vanilla slows item use to about a fifth). */
     private void noSlowTick(Player player, PlayerState state, Location feet)
     {
@@ -1474,7 +1792,11 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
     @EventHandler(priority = EventPriority.MONITOR)
     public void onNoSlowVelocity(PlayerVelocityEvent event)
     {
-        this.state(event.getPlayer()).nsIgnoreUntil = Bukkit.getCurrentTick() + this.nsIgnoreTicks;
+        Player p = event.getPlayer();
+        PlayerState st = this.state(p);
+        int now = Bukkit.getCurrentTick();
+        this.kbStart(p, st, event.getVelocity(), now);
+        st.nsIgnoreUntil = now + this.nsIgnoreTicks;
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
@@ -1483,6 +1805,11 @@ public final class AntiTriggerPlugin extends JavaPlugin implements Listener
         PlayerState st = this.state(event.getPlayer());
         st.nsIgnoreUntil = Bukkit.getCurrentTick() + this.nsIgnoreTicks;
         st.hasPos = false;
+        st.kbStart = -1;
+        st.hoverTicks = 0;
+        st.riseTicks = 0;
+        st.spdTicks = 0;
+        st.spdDist = 0.0;
     }
 
     /**
