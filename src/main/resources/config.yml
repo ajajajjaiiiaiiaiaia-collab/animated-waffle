@@ -231,16 +231,21 @@ messages-warn:
 # ── أنيميشن الباند (/tempban) ───────────────────────────────────────────────
 ban-animation:
   enabled: true
-  beam-ticks: 30
-  fall-ticks: 14
-  title-ticks: 60
-  hammer: false
-  hammer-height: 9.0
-  hammer-scale: 4.0
-  visible-to-all: false
-  title: "<red><bold>BANNED"
-  subtitle: "<gray>You have been banned."
-  actionbar: "<dark_gray>by <red><admin>"
+  sound: "entity.elder_guardian.curse"   # صوت معبد البحر
+  sound-volume: 1.0
+  sound-pitch: 1.0
+  transparent-head: true    # true = راس شبه شفاف (TextDisplay) | false = راس صلب (ItemDisplay)
+  text-head-end-scale: 7.0  # أكبر حجم للراس الشفاف (كبّره لو تبيه أكبر)
+  update-every-ticks: 2     # كل كم تك يتحدث الراس (أعلى = أخف على السيرفر، 1-5)
+  head-sweep: 0.9           # مسافة نزول الراس من فوق لتحت (بلوك)
+  flat-head: true           # true = راس مسطح مربع بدون ميلان (مثل الأصلي) | false = راس مجسم يميل
+  head-ticks: 30            # مدة الراس (30 تك = نفس مدة معبد البحر)
+  title-ticks: 70           # مدة ظهور اسم الإداري قبل الطرد
+  head-distance: 1.4        # بعد الراس عن وجه اللاعب
+  head-end-scale: 2.4       # أكبر حجم للراس في منتصف الأنيميشن (كبّره لو تبيه يملأ الشاشة)
+  head-player: "marlowww"   # الراس في الأنيميشن دايماً سكن هذا اللاعب (بغض النظر عن الإداري)
+  title-name: "<red><bold><admin>"
+  title-sub: "<red><italic>Watching you, watch yourself"
 
 # ===== طرد الشبكة =====
 # المبند / البلاك ليست يتطرد من الشبكة كاملة (من البروكسي) بدل ما يرجع للهوب.

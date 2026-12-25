@@ -1,31 +1,43 @@
 package com.starkmc.moderation.util;
 
 import com.starkmc.moderation.ModerationPlugin;
+import com.destroystokyo.paper.profile.ProfileProperty;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.time.Duration;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.object.ObjectContents;
+import net.kyori.adventure.text.object.PlayerHeadObjectContents;
 import net.kyori.adventure.title.Title;
-import org.bukkit.Color;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.bukkit.Particle;
 import org.bukkit.SoundCategory;
-import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.configuration.file.FileConfiguration;
-import org.bukkit.entity.BlockDisplay;
 import org.bukkit.entity.Display;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.Color;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.SkullMeta;
+import org.bukkit.profile.PlayerProfile;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Transformation;
 import org.joml.AxisAngle4f;
 import org.joml.Vector3f;
 
+/**
+ * أنيميشن الباند: صوت معبد البحر + راس الإداري (أو Herobrine للكونسل) يكبر قدام وجه اللاعب،
+ * بعدها اسم الإداري في النص بالأحمر + "Watching you, watch yourself" ثم يتبند.
+ * الراس ما يشوفه غير اللاعب المبند (ItemDisplay مخفي عن الباقي).
+ */
 public final class BanAnimation {
    private static final MiniMessage MM = MiniMessage.miniMessage();
    private static final Set<UUID> ACTIVE = ConcurrentHashMap.newKeySet();
@@ -38,15 +50,13 @@ public final class BanAnimation {
       return ACTIVE.contains(p.getUniqueId());
    }
 
+   /** يُستدعى من onDisable */
    public static void cleanup() {
       for (Display d : DISPLAYS) {
          d.remove();
       }
       DISPLAYS.clear();
       ACTIVE.clear();
-   }
-
-   public static void preloadHead(ModerationPlugin plugin) {
    }
 
    public static void play(ModerationPlugin plugin, Player target, CommandSender admin, Runnable onFinish) {
@@ -63,169 +73,100 @@ public final class BanAnimation {
          return;
       }
 
-      int beamTicks = Math.max(10, cfg.getInt("ban-animation.beam-ticks", 30));
-      boolean useHammer = cfg.getBoolean("ban-animation.hammer", false);
-      int fallTicks = useHammer ? Math.max(6, cfg.getInt("ban-animation.fall-ticks", 14)) : 0;
-      int titleTicks = Math.max(20, cfg.getInt("ban-animation.title-ticks", 60));
-      double height = Math.max(4.0, cfg.getDouble("ban-animation.hammer-height", 9.0));
-      float hammerScale = (float) cfg.getDouble("ban-animation.hammer-scale", 4.0);
-      boolean everyone = cfg.getBoolean("ban-animation.visible-to-all", false);
-      int impactAt = beamTicks + fallTicks;
-      World world = target.getWorld();
+      int headTicks = Math.max(10, cfg.getInt("ban-animation.head-ticks", 30));
+      int titleTicks = Math.max(20, cfg.getInt("ban-animation.title-ticks", 70));
+      double dist = cfg.getDouble("ban-animation.head-distance", 1.4);
+      float sweep = (float) cfg.getDouble("ban-animation.head-sweep", 0.9);
+      boolean flat = cfg.getBoolean("ban-animation.flat-head", true);
+      int step = Math.max(1, Math.min(5, cfg.getInt("ban-animation.update-every-ticks", 2)));
+      boolean transparent = cfg.getBoolean("ban-animation.transparent-head", true);
+      float endScale = transparent
+         ? (float) cfg.getDouble("ban-animation.text-head-end-scale", 7.0)
+         : (float) cfg.getDouble("ban-animation.head-end-scale", 2.4);
 
-      target.playSound(target.getLocation(), "entity.lightning_bolt.thunder", SoundCategory.MASTER, 1.0f, 1.4f);
-      target.playSound(target.getLocation(), "block.beacon.activate", SoundCategory.MASTER, 1.0f, 1.2f);
 
-      BlockDisplay beam = world.spawn(target.getLocation(), BlockDisplay.class, e -> {
-         e.setBlock(Material.LIGHT_BLUE_STAINED_GLASS.createBlockData());
-         e.setBrightness(new Display.Brightness(15, 15));
-         e.setPersistent(false);
-         e.setVisibleByDefault(everyone);
-         e.setTeleportDuration(1);
-         e.setViewRange(2.0f);
-         e.setTransformation(new Transformation(
-            new Vector3f(-0.2f, 0.0f, -0.2f), new AxisAngle4f(), new Vector3f(0.4f, 0.1f, 0.4f), new AxisAngle4f()
-         ));
-         e.setInterpolationDuration(2);
-      });
-      BlockDisplay core = world.spawn(target.getLocation(), BlockDisplay.class, e -> {
-         e.setBlock(Material.WHITE_STAINED_GLASS.createBlockData());
-         e.setBrightness(new Display.Brightness(15, 15));
-         e.setPersistent(false);
-         e.setVisibleByDefault(everyone);
-         e.setTeleportDuration(1);
-         e.setViewRange(2.0f);
-         e.setTransformation(new Transformation(
-            new Vector3f(-0.1f, 0.0f, -0.1f), new AxisAngle4f(), new Vector3f(0.2f, 0.1f, 0.2f), new AxisAngle4f()
-         ));
-         e.setInterpolationDuration(2);
-      });
-      ItemDisplay hammer = !useHammer ? null : world.spawn(target.getLocation().add(0, height, 0), ItemDisplay.class, e -> {
-         e.setItemStack(new ItemStack(Material.MACE));
-         e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
-         e.setBillboard(Display.Billboard.CENTER);
-         e.setBrightness(new Display.Brightness(15, 15));
-         e.setPersistent(false);
-         e.setVisibleByDefault(everyone);
-         e.setGlowing(true);
-         e.setGlowColorOverride(Color.fromRGB(255, 40, 60));
-         e.setTeleportDuration(1);
-         e.setViewRange(2.0f);
-         e.setTransformation(new Transformation(
-            new Vector3f(), new AxisAngle4f(), new Vector3f(hammerScale, hammerScale, hammerScale), new AxisAngle4f()
-         ));
-      });
-      DISPLAYS.add(beam);
-      DISPLAYS.add(core);
-      if (hammer != null) {
-         DISPLAYS.add(hammer);
+      target.playSound(
+         target.getLocation(),
+         cfg.getString("ban-animation.sound", "entity.elder_guardian.curse"),
+         SoundCategory.MASTER,
+         (float) cfg.getDouble("ban-animation.sound-volume", 1.0),
+         (float) cfg.getDouble("ban-animation.sound-pitch", 1.0)
+      );
+
+      Display display;
+      if (transparent) {
+         Component headComp = Component.object(buildHeadContents(cfg, null));
+         display = target.getWorld().spawn(front(target, dist), TextDisplay.class, e -> {
+            e.setVisibleByDefault(false);
+            e.setPersistent(false);
+            e.text(headComp);
+            e.setBillboard(Display.Billboard.CENTER);
+            e.setBrightness(new Display.Brightness(15, 15));
+            e.setDefaultBackground(false);
+            e.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            e.setShadowed(false);
+            e.setSeeThrough(false);
+            e.setTextOpacity((byte) 4);
+            e.setTeleportDuration(step);
+            e.setInterpolationDuration(step);
+            e.setTransformation(pose(0.0, endScale, true, sweep, flat));
+         });
+      } else {
+         ItemStack skull = buildHead(cfg, null);
+         display = target.getWorld().spawn(front(target, dist), ItemDisplay.class, e -> {
+            e.setVisibleByDefault(false);
+            e.setPersistent(false);
+            e.setItemStack(skull);
+            e.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.HEAD);
+            e.setBillboard(Display.Billboard.CENTER);
+            e.setBrightness(new Display.Brightness(15, 15));
+            e.setTeleportDuration(step);
+            e.setInterpolationDuration(step);
+            e.setTransformation(pose(0.0, endScale, false, sweep, flat));
+         });
       }
-      if (!everyone) {
-         target.showEntity(plugin, beam);
-         target.showEntity(plugin, core);
-         if (hammer != null) {
-            target.showEntity(plugin, hammer);
-         }
-      }
-      if (hammer != null) {
-         hammer.setInterpolationDelay(0);
-      }
+      DISPLAYS.add(display);
+      target.showEntity(plugin, display);
 
       new BukkitRunnable() {
          int tick = 0;
 
-         private void clear() {
-            beam.remove();
-            core.remove();
-            if (hammer != null) {
-               hammer.remove();
-               DISPLAYS.remove(hammer);
-            }
-            DISPLAYS.remove(beam);
-            DISPLAYS.remove(core);
-         }
-
          @Override
          public void run() {
             if (!target.isOnline()) {
-               clear();
+               display.remove();
+               DISPLAYS.remove(display);
                ACTIVE.remove(target.getUniqueId());
                cancel();
                return;
             }
 
-            Location base = target.getLocation();
-            Location eyeLoc = target.getEyeLocation();
-
-            if (tick <= impactAt) {
-               double grow = Math.min(1.0, tick / 10.0);
-               float h = (float) (40.0 * grow);
-               beam.teleport(base);
-               core.teleport(base);
-               float pulse = 1.0f + 0.12f * (float) Math.sin(tick * 0.9);
-               beam.setTransformation(new Transformation(
-                  new Vector3f(-0.4f * pulse, 0.0f, -0.4f * pulse), new AxisAngle4f(),
-                  new Vector3f(0.8f * pulse, h, 0.8f * pulse), new AxisAngle4f()
-               ));
-               core.setTransformation(new Transformation(
-                  new Vector3f(-0.15f, 0.0f, -0.15f), new AxisAngle4f(), new Vector3f(0.3f, h, 0.3f), new AxisAngle4f()
-               ));
-               if (tick % 2 == 0) {
-                  target.spawnParticle(Particle.END_ROD, base.clone().add(0, 1.0, 0), 4, 0.35, 1.0, 0.35, 0.02);
-                  target.spawnParticle(Particle.ELECTRIC_SPARK, base.clone().add(0, 0.2, 0), 3, 0.4, 0.1, 0.4, 0.1);
+            if (tick < headTicks && tick % step == 0) {
+               display.teleport(front(target, dist));
+               double f = (double) tick / headTicks;
+               display.setTransformation(pose(f, endScale, transparent, sweep, flat));
+               display.setInterpolationDelay(0);
+               if (display instanceof TextDisplay td) {
+                  double g = 0.05 + 0.5 * Math.sin(Math.PI * f);
+                  td.setTextOpacity((byte) Math.max(4, Math.min(255, (int) (255 * g))));
                }
             }
 
-            if (hammer != null && tick >= beamTicks && tick < impactAt) {
-               double f = (double) (tick - beamTicks) / fallTicks;
-               double eased = f * f;
-               double y = height - (height - 1.6) * eased;
-               hammer.teleport(base.clone().add(0, y, 0));
-               if (tick == beamTicks) {
-                  target.playSound(base, "item.mace.smash_air", SoundCategory.MASTER, 1.0f, 0.8f);
-               }
-            }
+            if (tick == headTicks) {
+               display.remove();
+               DISPLAYS.remove(display);
 
-            if (tick == impactAt) {
-               if (hammer != null) {
-                  hammer.teleport(base.clone().add(0, 1.6, 0));
-                  target.playSound(base, "item.mace.smash_ground_heavy", SoundCategory.MASTER, 1.5f, 0.8f);
-               } else {
-                  target.playSound(base, "entity.lightning_bolt.impact", SoundCategory.MASTER, 1.5f, 0.8f);
-               }
-               target.playSound(base, "entity.generic.explode", SoundCategory.MASTER, 1.0f, 1.0f);
-               target.spawnParticle(Particle.EXPLOSION, eyeLoc, 1, 0, 0, 0, 0);
-               target.spawnParticle(
-                  Particle.BLOCK, eyeLoc, 60, 0.5, 0.6, 0.5, 0.25, Material.RED_CONCRETE.createBlockData()
-               );
-               target.spawnParticle(
-                  Particle.BLOCK, eyeLoc, 30, 0.5, 0.6, 0.5, 0.25, Material.LIGHT_BLUE_CONCRETE.createBlockData()
-               );
-               target.spawnParticle(Particle.CRIT, eyeLoc, 40, 0.5, 0.6, 0.5, 0.4);
-
-               Component main = MM.deserialize(cfg.getString("ban-animation.title", "<red><bold>BANNED"));
-               Component sub = MM.deserialize(cfg.getString("ban-animation.subtitle", "<gray>You have been banned."));
+               String nameTpl = cfg.getString("ban-animation.title-name", "<red><bold><admin>");
+               String subTpl = cfg.getString("ban-animation.title-sub", "<red><italic>Watching you, watch yourself");
+               Component main = MM.deserialize(nameTpl.replace("<admin>", MM.escapeTags(adminName)));
+               Component sub = MM.deserialize(subTpl);
                Title.Times times = Title.Times.times(
-                  Duration.ofMillis(100), Duration.ofMillis(Math.max(500, (titleTicks - 6) * 50L)), Duration.ofMillis(300)
+                  Duration.ofMillis(250), Duration.ofMillis(Math.max(500, (titleTicks - 10) * 50L)), Duration.ofMillis(250)
                );
                target.showTitle(Title.title(main, sub, times));
-               String bar = cfg.getString("ban-animation.actionbar", "<dark_gray>by <red><admin>");
-               target.sendActionBar(MM.deserialize(bar.replace("<admin>", MM.escapeTags(adminName))));
             }
 
-            if (hammer != null && tick == impactAt + 6) {
-               hammer.remove();
-               DISPLAYS.remove(hammer);
-            }
-            if (tick == impactAt + 10) {
-               beam.remove();
-               core.remove();
-               DISPLAYS.remove(beam);
-               DISPLAYS.remove(core);
-            }
-
-            if (tick >= impactAt + titleTicks) {
-               clear();
+            if (tick >= headTicks + titleTicks) {
                ACTIVE.remove(target.getUniqueId());
                cancel();
                onFinish.run();
@@ -234,5 +175,74 @@ public final class BanAnimation {
             tick++;
          }
       }.runTaskTimer(plugin, 0L, 1L);
+   }
+
+   private static Location front(Player p, double dist) {
+      Location eye = p.getEyeLocation();
+      return eye.clone().add(eye.getDirection().multiply(dist));
+   }
+
+   /** نفس منحنى تأثير Elder Guardian: g = 0.05 + 0.5*sin(pi*f)، الدوران = 150*g - 60 درجة، ينزل ويطلع مع الحجم */
+   private static Transformation pose(double f, float endScale, boolean textMode, float sweep, boolean flat) {
+      double g = 0.05 + 0.5 * Math.sin(Math.PI * f);
+      float k = (float) (g / 0.55);
+      float s = Math.max(0.05f, endScale * k);
+      float pitch = flat ? 0.0f : (float) Math.toRadians(150.0 * g - 60.0);
+      return new Transformation(
+         new Vector3f(0.0f, (float) ((0.5 - f) * 2.0 * sweep) - (textMode ? 0.1f * s : 0.0f), 0.0f),
+         new AxisAngle4f(pitch, 1.0f, 0.0f, 0.0f),
+         new Vector3f(s, s, flat && !textMode ? Math.max(0.01f, s * 0.02f) : s),
+         new AxisAngle4f()
+      );
+   }
+
+   private static volatile com.destroystokyo.paper.profile.PlayerProfile fixedProfile;
+   private static volatile String fixedTexture;
+
+   /** يحمّل سكن اللاعب الثابت (ban-animation.head-player) مرة وحدة عند تشغيل البلقن. */
+   public static void preloadHead(ModerationPlugin plugin) {
+      String name = plugin.getConfig().getString("ban-animation.head-player", "marlowww");
+      if (name == null || name.isBlank()) {
+         return;
+      }
+      com.destroystokyo.paper.profile.PlayerProfile profile = Bukkit.createProfile(name);
+      fixedProfile = profile;
+      Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
+         try {
+            profile.complete(true);
+            fixedProfile = profile;
+            for (ProfileProperty prop : profile.getProperties()) {
+               if (prop.getName().equals("textures")) {
+                  fixedTexture = prop.getValue();
+                  break;
+               }
+            }
+         } catch (Exception ex) {
+            plugin.getLogger().warning("Could not load skin for head-player '" + name + "': " + ex.getMessage());
+         }
+      });
+   }
+
+   private static PlayerHeadObjectContents buildHeadContents(FileConfiguration cfg, CommandSender admin) {
+      PlayerHeadObjectContents.Builder b = ObjectContents.playerHead().hat(true);
+      String tex = fixedTexture;
+      if (tex != null) {
+         b.profileProperty(PlayerHeadObjectContents.property("textures", tex));
+      } else {
+         b.name(cfg.getString("ban-animation.head-player", "marlowww"));
+      }
+      return b.build();
+   }
+
+   private static ItemStack buildHead(FileConfiguration cfg, CommandSender admin) {
+      ItemStack item = new ItemStack(Material.PLAYER_HEAD);
+      SkullMeta meta = (SkullMeta) item.getItemMeta();
+      com.destroystokyo.paper.profile.PlayerProfile profile = fixedProfile;
+      if (profile == null) {
+         profile = Bukkit.createProfile(cfg.getString("ban-animation.head-player", "marlowww"));
+      }
+      meta.setPlayerProfile(profile);
+      item.setItemMeta(meta);
+      return item;
    }
 }
